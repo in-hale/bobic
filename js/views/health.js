@@ -4,6 +4,7 @@ import * as D from '../dates.js';
 import { HISTORY, EVENTS, EVENT_TYPES } from '../data/health.js';
 import { FEEDING, GROOMING } from '../data/dog.js';
 import { openVetCount } from './vet.js';
+import { careSection } from './care.js';
 
 // ---------- События ----------
 export function allEvents() {
@@ -11,8 +12,15 @@ export function allEvents() {
   return [...EVENTS, ...custom].sort((a, b) => a.date.localeCompare(b.date));
 }
 
+// Событие закрыто: отмечено вручную или выполнено через «Регулярный уход» (doneBy: 'care:ticks')
+function eventDone(e) {
+  if (store.isDone(e.id)) return true;
+  if (e.doneBy?.startsWith('care:')) return Boolean(store.get().care?.[e.doneBy.slice(5)]?.history?.length);
+  return false;
+}
+
 export function upcoming() {
-  return allEvents().filter((e) => !store.isDone(e.id));
+  return allEvents().filter((e) => !eventDone(e));
 }
 
 function whenLabel(ev) {
@@ -240,6 +248,8 @@ export function healthView() {
   });
   root.append(up, addEventForm());
 
+  root.append(section('Регулярный уход'), careSection());
+
   root.append(section('Вес'), weightBlock());
 
   const hist = h('div');
@@ -267,7 +277,11 @@ export function healthView() {
   });
   root.append(hist);
 
+  const food = h('input', { type: 'text', placeholder: 'Название с пакета, например Royal Canin Mini Starter', maxlength: 100 });
+  food.value = store.get().profile?.food || '';
+  food.addEventListener('input', () => store.update((s) => { s.profile = { ...(s.profile || {}), food: food.value }; }, { silent: true }));
   root.append(section('Кормление'), h('div.card', { id: 'feeding' },
+    h('label.field', null, h('span', null, 'Корм сейчас'), food),
     h('ul.dots', null, FEEDING.points.map((t) => h('li', null, rich(t)))),
   ));
   root.append(h('div.card.warn', null, h('h3', null, 'Важно для маленьких щенков'), p(FEEDING.warning, 'small')));

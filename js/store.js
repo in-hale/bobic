@@ -12,6 +12,8 @@ const DEFAULTS = () => ({
   schedule: null,  // { wake: 'HH:MM', bed: 'HH:MM' } — null → значения по умолчанию
   vetq: null,      // вопросы к ветеринару: [{ id, text, answer, done }] — null → список по умолчанию
   seeded: {},      // какие начальные данные уже добавлены
+  care: {},        // регулярный уход: id → { history: ['YYYY-MM-DD'], every, product }
+  profile: {},     // мелкие поля: { food }
 });
 
 // Начальные данные, известные заранее (добавляются один раз).
@@ -21,6 +23,12 @@ function seed(s) {
     s.weights.sort((a, b) => a.date.localeCompare(b.date));
     if (!s.done['ev-weigh-first']) s.done['ev-weigh-first'] = '2026-12-02';
     s.seeded.weight1 = true;
+  }
+  // Новый вопрос к ветеринару для тех, у кого список уже сохранён
+  if (!s.seeded.vetqBabesia) {
+    const q = 'Нужна ли прививка от бабезиоза? В Мазовии он частый.';
+    if (s.vetq && !s.vetq.some((x) => x.text === q)) s.vetq.push({ id: 'q-babesia', text: q, answer: '', done: false });
+    s.seeded.vetqBabesia = true;
   }
   return s;
 }

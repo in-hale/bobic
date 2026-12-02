@@ -7,6 +7,7 @@ import { SOCIAL, SOCIAL_UNTIL_WEEK } from '../data/social.js';
 import { SEASONAL } from '../data/reference.js';
 import { upcoming, eventCard } from './health.js';
 import { nowCard } from './schedule.js';
+import { careDueCard } from './care.js';
 
 export function currentStage(weeks) {
   if (weeks < STAGES[0].fromWeek) return STAGES[0];
@@ -214,6 +215,7 @@ export function todayView() {
   root.append(h('div.dateline', null, `${weekday}, ${D.fmt(t)}`));
   root.append(hero(t));
   root.append(nowCard());
+  root.append(careDueCard());
   const hint = installHint();
   if (hint) root.append(hint);
   root.append(...seasonalCards(t));
@@ -239,6 +241,7 @@ export function todayView() {
       h('span.ico.t-butter', null, icon('food')),
       h('div.grow', null,
         h('div.eyebrow', null, 'Кормление'),
+        store.get().profile?.food ? h('div', { style: { fontWeight: 650, marginBottom: '4px' } }, store.get().profile.food) : null,
         p(FEEDING.short, 'small'),
       ),
       h('span.chev.muted', { style: { fontSize: '24px', lineHeight: 1 } }, '›'),
