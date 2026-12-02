@@ -9,28 +9,43 @@ const DEFAULTS = () => ({
   contacts: null,  // null → берём значения по умолчанию из dog.js
   photo: null,     // dataURL аватарки
   dismissed: {},   // скрытые подсказки
+  schedule: null,  // { wake: 'HH:MM', bed: 'HH:MM' } — null → значения по умолчанию
+  vetq: null,      // вопросы к ветеринару: [{ id, text, answer, done }] — null → список по умолчанию
+  seeded: {},      // какие начальные данные уже добавлены
 });
+
+// Начальные данные, известные заранее (добавляются один раз).
+function seed(s) {
+  if (!s.seeded.weight1) {
+    if (!s.weights.some((w) => w.date === '2026-12-02')) s.weights.push({ date: '2026-12-02', kg: 1.5 });
+    s.weights.sort((a, b) => a.date.localeCompare(b.date));
+    if (!s.done['ev-weigh-first']) s.done['ev-weigh-first'] = '2026-12-02';
+    s.seeded.weight1 = true;
+  }
+  return s;
+}
 
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return DEFAULTS();
-    return { ...DEFAULTS(), ...JSON.parse(raw) };
+    const s = raw ? { ...DEFAULTS(), ...JSON.parse(raw) } : DEFAULTS();
+    s.seeded = s.seeded || {};
+    return seed(s);
   } catch {
-    return DEFAULTS();
+    return seed(DEFAULTS());
   }
 }
 
 let state = load();
 const listeners = new Set();
 
-function save() {
+function save(silent = false) {
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch (e) {
     alert('Не получилось сохранить: в памяти браузера не хватает места. Попробуйте поменять фото на меньшее.');
   }
-  listeners.forEach((fn) => fn());
+  if (!silent) listeners.forEach((fn) => fn());
 }
 
 export const get = () => state;
@@ -43,9 +58,10 @@ export function setDone(id, on, date = today()) {
   save();
 }
 
-export function update(fn) {
+// silent: сохранить, не перерисовывая экран (например, пока человек печатает)
+export function update(fn, { silent = false } = {}) {
   fn(state);
-  save();
+  save(silent);
 }
 
 export function onChange(fn) {
@@ -62,10 +78,12 @@ export function importJSON(text) {
   const incoming = data && data.app === 'bobic' ? data.state : data;
   if (!incoming || typeof incoming !== 'object' || !incoming.done) throw new Error('Это не резервная копия Бобица');
   state = { ...DEFAULTS(), ...incoming };
+  state.seeded = state.seeded || {};
   save();
 }
 
 export function reset() {
   state = DEFAULTS();
+  state.seeded = { weight1: true }; // после «стереть всё» начальные данные не возвращаем
   save();
 }

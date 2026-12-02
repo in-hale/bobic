@@ -3,6 +3,7 @@ import * as store from '../store.js';
 import * as D from '../dates.js';
 import { HISTORY, EVENTS, EVENT_TYPES } from '../data/health.js';
 import { FEEDING, GROOMING } from '../data/dog.js';
+import { openVetCount } from './vet.js';
 
 // ---------- События ----------
 export function allEvents() {
@@ -58,6 +59,7 @@ export function eventCard(ev, { compact = false } = {}) {
       h('div.rel' + (rel.late ? '.late' : rel.soon ? '.soon' : ''), null, rel.text),
       !compact && ev.why ? h('p.small', { style: { marginTop: '8px' } }, rich(ev.why)) : null,
       !compact && ev.todo?.length ? h('ul.dots.small', null, ev.todo.map((t) => h('li', null, rich(t)))) : null,
+      !compact && ['vet', 'deworm', 'vaccine'].includes(ev.type) ? h('a.more', { href: '#/vet', style: { marginTop: '8px' } }, `Вопросы к визиту (${openVetCount()})`) : null,
       compact ? null : actions,
     ),
   ));
@@ -211,8 +213,15 @@ export function healthView() {
 
   root.append(h('div.card.danger', null,
     h('h3', null, 'Не давать Simparica TRIO'),
-    p('Так написал заводчик. Скажите об этом ветеринару, когда будете выбирать таблетки от клещей и блох.', 'small'),
+    p('Так написала заводчица. Скажите об этом ветеринару, когда будете выбирать таблетки от клещей и блох.', 'small'),
   ));
+  const vq = h('div.list');
+  bind(vq, (el) => el.replaceChildren(h('a', { href: '#/vet' },
+    h('span.ico.t-lilac', null, icon('memo')),
+    h('div.grow', null, h('div.title', null, 'Вопросы к ветеринару'), h('div.desc', null, `Открытых вопросов: ${openVetCount()}. Ответы врача — туда же`)),
+    h('span.chev', null, '›'),
+  )));
+  root.append(vq);
 
   const up = h('div');
   bind(up, (el) => {

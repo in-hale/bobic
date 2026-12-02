@@ -6,6 +6,7 @@ import { STAGES } from '../data/plan.js';
 import { SOCIAL, SOCIAL_UNTIL_WEEK } from '../data/social.js';
 import { SEASONAL } from '../data/reference.js';
 import { upcoming, eventCard } from './health.js';
+import { nowCard } from './schedule.js';
 
 export function currentStage(weeks) {
   if (weeks < STAGES[0].fromWeek) return STAGES[0];
@@ -212,6 +213,7 @@ export function todayView() {
   const weekday = D.parse(t).toLocaleDateString('ru-RU', { weekday: 'long' });
   root.append(h('div.dateline', null, `${weekday}, ${D.fmt(t)}`));
   root.append(hero(t));
+  root.append(nowCard());
   const hint = installHint();
   if (hint) root.append(hint);
   root.append(...seasonalCards(t));
@@ -246,9 +248,11 @@ export function todayView() {
   root.append(section('Под рукой'),
     h('a.sos', { href: '#/emergency' }, h('span.sos-ico', null, icon('sos')), h('div', null, h('div.t', null, 'Срочно к врачу?'), h('div.d', null, 'Опасные признаки и первая помощь'))),
     h('div.grid2', null,
-      tile('#/memo', 'memo', 'Памятка заводчика', 'apricot'),
+      tile('#/schedule', 'calendar', 'Режим дня', 'lilac'),
+      tile('#/vet', 'flag', 'Вопросы к ветеринару', 'rose'),
+      tile('#/memo', 'memo', 'Памятка заводчицы', 'apricot'),
       tile('#/contacts', 'phone', 'Контакты', 'sky'),
-      tile('#/dangers', 'home', 'Опасности дома', 'rose'),
+      tile('#/dangers', 'home', 'Опасности дома', 'butter'),
       tile('#/shopping', 'cart', 'Что купить', 'sage'),
     ),
   );

@@ -98,7 +98,10 @@ export function situationView(id) {
 }
 
 function contactsList() {
-  return store.get().contacts || DEFAULT_CONTACTS;
+  const saved = store.get().contacts;
+  if (!saved) return DEFAULT_CONTACTS;
+  // Новые поля из обновлений приложения добавляем к сохранённым.
+  return [...saved, ...DEFAULT_CONTACTS.filter((d) => !saved.some((s) => s.key === d.key))];
 }
 
 function telHref(phone) {
@@ -111,7 +114,8 @@ export function emergencyView() {
   const root = h('div');
   root.append(pageHead('Срочно к врачу', { back: '#/ref' }));
   root.append(h('div.card.danger', null, p(EMERGENCY.intro)));
-  const calls = contactsList().filter((c) => c.phone && (c.key === 'vet' || c.key === 'clinic24'));
+  const calls = contactsList().filter((c) => c.phone && ['vet2', 'clinic24', 'vet'].includes(c.key))
+    .sort((a, b) => ['vet2', 'clinic24', 'vet'].indexOf(a.key) - ['vet2', 'clinic24', 'vet'].indexOf(b.key));
   root.append(h('div.list', null,
     ...calls.map((c) => h('a', { href: telHref(c.phone) }, h('span.ico.red', null, icon('phone')), h('div.grow', null, h('div.title', null, 'Позвонить: ' + c.label), h('div.desc', null, c.phone)), h('span.chev', null, '›'))),
     calls.some((c) => c.key === 'clinic24') ? null : listLink('#/contacts', { title: 'Добавьте круглосуточную клинику', desc: 'Найдите заранее — ночью искать некогда', ico: 'plus', icoClass: 'yellow' }),

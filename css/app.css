@@ -369,6 +369,22 @@ details.acc .list { box-shadow: none; }
 .history .h-date { flex: none; width: 92px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; padding-top: 1px; }
 .history .h-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 7px; background: var(--tfg, var(--apricot)); }
 
+/* ---------- Режим дня ---------- */
+.timeline-day { padding: 8px 14px; }
+.slot { display: flex; gap: 12px; align-items: flex-start; padding: 10px 4px; border-top: 1px solid var(--line); border-radius: 14px; }
+.slot:first-child { border-top: 0; }
+.slot .ico { width: 32px; height: 32px; border-radius: 10px; }
+.slot .ico svg { width: 18px; height: 18px; }
+.slot-time { flex: none; width: 46px; padding-top: 6px; font-family: var(--round); font-weight: 750; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.slot-title { font-weight: 650; padding-top: 5px; line-height: 1.3; }
+.slot .small { margin-top: 2px; }
+.slot.past { opacity: .5; }
+.slot.sleep .slot-title { color: var(--lilac-fg); }
+.slot.now { background: var(--apricot-bg); border-top-color: transparent; margin: 2px -6px; padding: 10px 10px; }
+.slot.now + .slot { border-top-color: transparent; }
+.slot.now .slot-time { color: var(--apricot-fg); }
+.field textarea { min-height: 64px; }
+
 /* ---------- Вес ---------- */
 .big-num { font-family: var(--round); font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
 .chart { width: 100%; height: auto; display: block; margin: 10px 0 4px; overflow: visible; }

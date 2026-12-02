@@ -3,9 +3,13 @@ import { todayView } from './views/today.js';
 import { stagesView, stageView, skillsView, skillView, socialView } from './views/plan.js';
 import { healthView } from './views/health.js';
 import * as ref from './views/ref.js';
+import { scheduleView } from './views/schedule.js';
+import { vetView } from './views/vet.js';
 
 const routes = [
   [/^\/today$/, todayView, 'today'],
+  [/^\/schedule$/, scheduleView, 'today'],
+  [/^\/vet$/, vetView, 'health'],
   [/^\/plan$/, stagesView, 'plan'],
   [/^\/plan\/skills$/, skillsView, 'plan'],
   [/^\/plan\/social$/, socialView, 'plan'],
@@ -66,6 +70,13 @@ document.getElementById('tabbar').addEventListener('click', (e) => {
 
 window.addEventListener('hashchange', render);
 render();
+
+// Вернулись в приложение — обновить «сейчас по режиму» и даты.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  const path = (location.hash.replace(/^#/, '') || '/today').split('?')[0];
+  if (path === '/today' || path === '/schedule') render();
+});
 
 // Офлайн-режим: только на настоящем сайте, не при локальной разработке.
 // Когда выходит новая версия, новый service worker берёт управление — перезагружаемся один раз.
