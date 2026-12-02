@@ -2,7 +2,7 @@ import { h, p, rich, icon, pageHead, section, bind, toast, menu } from '../ui.js
 import * as store from '../store.js';
 import * as D from '../dates.js';
 import { HISTORY, EVENTS, EVENT_TYPES } from '../data/health.js';
-import { FEEDING, GROOMING } from '../data/dog.js';
+import { DOG, FEEDING, GROOMING } from '../data/dog.js';
 import { openVetCount } from './vet.js';
 import { careSection, careStatus } from './care.js';
 import { CARE } from '../data/care.js';
@@ -248,7 +248,7 @@ export function healthView() {
       { href: '#/health/care', title: 'Регулярный уход', desc: due.length ? `Пора: ${due.map((c) => c.title.toLowerCase()).join(', ')}` : 'Клещи, глисты, когти, уши, зубы, купание', ico: 'scissors', tint: 'apricot', right: due.length ? h('span.badge.danger', null, due.length) : null },
       { href: '#/health/weight', title: 'Вес', desc: lastW ? `${lastW.kg.toLocaleString('ru-RU')} кг · ${D.fmt(lastW.date)}` : 'Ещё не взвешивали', ico: 'scale', tint: 'sky' },
       { href: '#/vet', title: 'Вопросы к ветеринару', desc: `Открытых: ${openVetCount()}`, ico: 'flag', tint: 'rose' },
-      { href: '#/health/food', title: 'Кормление', desc: s.profile?.food || 'Что и сколько', ico: 'food', tint: 'butter' },
+      { href: '#/health/food', title: 'Кормление', desc: s.profile?.food || DOG.food, ico: 'food', tint: 'butter' },
       { href: '#/health/grooming', title: 'Шерсть, глаза, уши, когти', desc: 'Как и как часто ухаживать', ico: 'star', tint: 'sage' },
     ]), menu([
       { href: '#/emergency', title: 'Срочно к врачу', desc: 'Опасные признаки и первая помощь', ico: 'sos', tint: 'rose' },
@@ -321,7 +321,7 @@ export function foodView() {
   const root = h('div');
   root.append(pageHead('Кормление', { back: '#/health' }));
   const food = h('input', { type: 'text', placeholder: 'Название с пакета', maxlength: 100 });
-  food.value = store.get().profile?.food || '';
+  food.value = store.get().profile?.food || DOG.food;
   food.addEventListener('input', () => store.update((s) => { s.profile = { ...(s.profile || {}), food: food.value }; }, { silent: true }));
   root.append(h('div.card', null, h('label.field', { style: { margin: 0 } }, h('span', null, 'Корм сейчас'), food)));
   root.append(h('div.card', null, h('ul.dots', null, FEEDING.points.map((t) => h('li', null, rich(t))))));

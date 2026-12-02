@@ -4,50 +4,23 @@ import { today } from './dates.js';
 const KEY = 'bobic.v1';
 const DEFAULTS = () => ({
   done: {},        // id → 'YYYY-MM-DD' (задачи, навыки, социализация, покупки, события здоровья)
-  weights: [],     // [{ date, kg }]
+  weights: [{ date: '2026-12-02', kg: 1.5 }], // [{ date, kg }] — первое взвешивание дома
   events: [],      // свои события здоровья: [{ id, date, title, type, note }]
-  contacts: null,  // null → берём значения по умолчанию из dog.js
+  contacts: null,  // null → контакты по умолчанию из dog.js
   photo: null,     // dataURL аватарки
-  dismissed: {},   // скрытые подсказки
+  dismissed: {},   // скрытые подсказки (только на этом телефоне)
   schedule: null,  // { wake: 'HH:MM', bed: 'HH:MM' } — null → значения по умолчанию
-  vetq: null,      // вопросы к ветеринару: [{ id, text, answer, done }] — null → список по умолчанию
-  seeded: {},      // какие начальные данные уже добавлены
+  vetq: null,      // вопросы к ветеринару: [{ id, text, answer, done, n }] — null → список по умолчанию
   care: {},        // регулярный уход: id → { history: ['YYYY-MM-DD'], every, product }
-  profile: {},     // мелкие поля: { food }
+  profile: {},     // мелкие поля: { food } — пусто → корм по умолчанию из dog.js
 });
-
-// Начальные данные, известные заранее (добавляются один раз).
-function seed(s) {
-  if (!s.seeded.weight1) {
-    if (!s.weights.some((w) => w.date === '2026-12-02')) s.weights.push({ date: '2026-12-02', kg: 1.5 });
-    s.weights.sort((a, b) => a.date.localeCompare(b.date));
-    if (!s.done['ev-weigh-first']) s.done['ev-weigh-first'] = '2026-12-02';
-    s.seeded.weight1 = true;
-  }
-  // Корм от заводчицы известен: Royal Canin Mini Puppy
-  if (!s.seeded.food1) {
-    s.profile = s.profile || {};
-    if (!s.profile.food) s.profile.food = 'Royal Canin Mini Puppy';
-    if (!s.done['ev-food-name']) s.done['ev-food-name'] = '2026-12-02';
-    s.seeded.food1 = true;
-  }
-  // Новый вопрос к ветеринару для тех, у кого список уже сохранён
-  if (!s.seeded.vetqBabesia) {
-    const q = 'Нужна ли прививка от бабезиоза? В Мазовии он частый.';
-    if (s.vetq && !s.vetq.some((x) => x.text === q)) s.vetq.push({ id: 'q-babesia', text: q, answer: '', done: false, n: 100 });
-    s.seeded.vetqBabesia = true;
-  }
-  return s;
-}
 
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    const s = raw ? { ...DEFAULTS(), ...JSON.parse(raw) } : DEFAULTS();
-    s.seeded = s.seeded || {};
-    return seed(s);
+    return raw ? { ...DEFAULTS(), ...JSON.parse(raw) } : DEFAULTS();
   } catch {
-    return seed(DEFAULTS());
+    return DEFAULTS();
   }
 }
 
@@ -113,12 +86,10 @@ export function importJSON(text) {
   const incoming = data && data.app === 'bobic' ? data.state : data;
   if (!incoming || typeof incoming !== 'object' || !incoming.done) throw new Error('Это не резервная копия Бобица');
   state = { ...DEFAULTS(), ...incoming };
-  state.seeded = state.seeded || {};
   save();
 }
 
 export function reset() {
   state = DEFAULTS();
-  state.seeded = { weight1: true }; // после «стереть всё» начальные данные не возвращаем
   save();
 }

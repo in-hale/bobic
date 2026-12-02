@@ -121,17 +121,7 @@ export function situationView(id) {
 }
 
 function contactsList() {
-  const saved = store.get().contacts;
-  if (!saved) return DEFAULT_CONTACTS;
-  // Новые поля из обновлений приложения добавляем к сохранённым, пустые — заполняем значениями по умолчанию.
-  const merged = saved.map((s) => {
-    const d = DEFAULT_CONTACTS.find((x) => x.key === s.key);
-    if (!d) return s;
-    const empty = !s.value && !s.phone;
-    return { ...s, label: d.label, ...(empty ? { value: d.value, phone: d.phone } : {}) };
-  });
-  const order = (k) => { const i = DEFAULT_CONTACTS.findIndex((d) => d.key === k); return i < 0 ? 99 : i; };
-  return [...merged, ...DEFAULT_CONTACTS.filter((d) => !saved.some((s) => s.key === d.key))].sort((a, b) => order(a.key) - order(b.key));
+  return store.get().contacts || DEFAULT_CONTACTS;
 }
 
 function telHref(phone) {

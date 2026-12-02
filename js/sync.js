@@ -30,7 +30,7 @@ export function units(s) {
   for (const [id, d] of Object.entries(s.done || {})) u['done:' + id] = d;
   for (const w of s.weights || []) u['weight:' + w.date] = w.kg;
   for (const e of s.events || []) u['event:' + e.id] = e;
-  if (s.vetq) s.vetq.forEach((q, i) => { u['vetq:' + q.id] = { text: q.text, answer: q.answer || '', done: Boolean(q.done), n: q.n ?? i }; });
+  for (const q of s.vetq || []) u['vetq:' + q.id] = { text: q.text, answer: q.answer || '', done: Boolean(q.done), n: q.n };
   for (const [id, r] of Object.entries(s.care || {})) u['care:' + id] = r;
   for (const [k, v] of Object.entries(s.profile || {})) u['profile:' + k] = v;
   if (s.contacts) u.contacts = s.contacts;

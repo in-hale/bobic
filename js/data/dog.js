@@ -8,6 +8,7 @@ export const DOG = {
   color: 'коричневый',
   birth: '2026-09-18',
   home: '2026-12-02',
+  food: 'Royal Canin Mini Puppy', // корм от заводчицы
 };
 
 export const FEEDING = {

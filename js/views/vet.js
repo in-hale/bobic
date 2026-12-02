@@ -12,7 +12,7 @@ export function vetList() {
 
 function mutate(fn, opts) {
   store.update((s) => {
-    s.vetq = (s.vetq || defaultVetq()).map((q, i) => ({ n: i, ...q }));
+    s.vetq = (s.vetq || defaultVetq()).map((q) => ({ ...q }));
     fn(s.vetq);
     s.vetq.sort(byOrder);
   }, opts);
