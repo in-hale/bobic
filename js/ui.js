@@ -103,19 +103,37 @@ export function icon(name, cls) {
 }
 
 // ---------- Общие компоненты ----------
-export function pageHead(title, { sub, back } = {}) {
+export function sosPill() {
+  return h('a.sos-pill', { href: '#/emergency', 'aria-label': 'Срочно к врачу' }, icon('sos'), 'SOS');
+}
+
+export function pageHead(title, { sub, back, sos = false } = {}) {
   return h('header.page-head', null,
-    back ? h('button.back', { type: 'button', onclick: () => goBack(back) }, icon('back'), 'Назад') : null,
+    back || sos ? h('div.head-row', null,
+      back ? h('button.back', { type: 'button', onclick: () => goBack(back) }, icon('back'), 'Назад') : h('span'),
+      sos ? sosPill() : null,
+    ) : null,
     h('h1', null, title),
     sub ? h('p.sub', null, rich(sub)) : null,
   );
 }
 
+// Строка меню: { href, title, desc, ico, tint ('sage' | 'rose' …), right }
+export function menu(items) {
+  return h('div.list.menu', null, items.filter(Boolean).map((it) => h('a', { href: it.href },
+    h('span.ico.t-' + (it.tint || 'apricot'), null, icon(it.ico || 'paw')),
+    h('div.grow', null, h('div.title', null, it.title), it.desc ? h('div.desc', null, rich(it.desc)) : null),
+    it.right ?? null,
+    h('span.chev', null, '›'),
+  )));
+}
+
 let prevHash = null;
 let curHash = location.hash;
 window.addEventListener('hashchange', () => { prevHash = curHash; curHash = location.hash; });
+// «Назад»: туда, откуда пришли (как в обычном приложении); если открыли страницу напрямую — в родительский раздел.
 export function goBack(parent) {
-  if (prevHash && prevHash.split('?')[0] === parent) history.back();
+  if (prevHash) history.back();
   else location.hash = parent;
 }
 

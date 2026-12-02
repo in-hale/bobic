@@ -1,10 +1,11 @@
-import { h, p, rich, icon, pageHead, section, checkItem, liveProgress, bind, listLink, seasonActive, toast } from '../ui.js';
+import { h, p, rich, icon, pageHead, section, checkItem, liveProgress, bind, listLink, seasonActive, toast, menu } from '../ui.js';
 import * as store from '../store.js';
 import * as D from '../dates.js';
 import { SITUATIONS, EMERGENCY, TOXIC, HOME_DANGERS, SEASONAL, SHOPPING, GLOSSARY } from '../data/reference.js';
 import { MEMO, MEMO_NOTES, DEFAULT_CONTACTS } from '../data/dog.js';
 import { SKILLS } from '../data/skills.js';
 import { notFound } from './plan.js';
+import * as sync from '../sync.js';
 
 const GROUP_ORDER = ['Еда и здоровье', 'Туалет', 'Поведение', 'Сон и тревога'];
 const GROUP_ICON = { 'Еда и здоровье': ['food', 't-rose'], 'Туалет': ['leaf', 't-sage'], 'Поведение': ['paw', 't-apricot'], 'Сон и тревога': ['star', 't-lilac'] };
@@ -13,58 +14,80 @@ function sosLink(title, desc) {
   return h('a.sos', { href: '#/emergency' }, h('span.sos-ico', null, icon('sos')), h('div', null, h('div.t', null, title), h('div.d', null, desc)));
 }
 
+const GROUP_SLUG = { 'Еда и здоровье': 'health', 'Туалет': 'potty', 'Поведение': 'behavior', 'Сон и тревога': 'sleep' };
+const GROUP_DESC = {
+  'Еда и здоровье': 'Не ест, рвота, понос, клещ, чешется, глаза',
+  'Туалет': 'Лужи не там, не ходит на пелёнку',
+  'Поведение': 'Кусается, грызёт, лает, прыгает',
+  'Сон и тревога': 'Скулит ночью и в манеже, боится, один дома',
+};
+
 export function refView() {
   const t = D.today();
   const root = h('div');
-  root.append(pageHead('Справочник', { sub: 'Что делать, если… и всё важное под рукой' }));
-  root.append(sosLink('Срочно к врачу', 'Опасные признаки и первая помощь'));
+  root.append(pageHead('Справочник', { sos: true }));
 
-  const search = h('input.search', { type: 'search', placeholder: 'Поиск: кусается, понос, скулит…', 'aria-label': 'Поиск по ситуациям', autocomplete: 'off' });
+  const search = h('input.search', { type: 'search', placeholder: 'Что случилось? Кусается, понос, скулит…', 'aria-label': 'Поиск по ситуациям', autocomplete: 'off' });
   const results = h('div');
-  const groups = h('div');
-  const renderList = () => {
+  const body = h('div');
+  search.addEventListener('input', () => {
     const q = search.value.trim().toLowerCase();
-    if (!q) { results.replaceChildren(); groups.hidden = false; return; }
-    groups.hidden = true;
+    if (!q) { results.replaceChildren(); body.hidden = false; return; }
+    body.hidden = true;
     const words = q.split(/\s+/);
-    const found = SITUATIONS.filter((s) => {
-      const hay = [s.title, s.short, ...(s.steps || [])].join(' ').toLowerCase();
-      return words.every((w) => hay.includes(w));
-    });
+    const found = SITUATIONS.filter((s) => words.every((w) => [s.title, s.short, ...(s.steps || [])].join(' ').toLowerCase().includes(w)));
     results.replaceChildren(found.length
       ? h('div.list', null, found.map(sitLink))
       : h('div.card.empty', null, 'Ничего не нашлось. Попробуйте другое слово или откройте «Срочно к врачу», если тревожно.'));
-  };
-  search.addEventListener('input', renderList);
+  });
   root.append(search, results);
 
-  const season = SEASONAL.filter((s) => seasonActive(s, t));
-  if (season.length) {
-    groups.append(section('Сейчас актуально'), h('div.list', null, season.map((s) => listLink('#/season/' + s.id, { title: s.title, ico: 'snow', icoClass: 'yellow' }))));
-  }
-  groups.append(section('Что делать, если…'));
-  GROUP_ORDER.filter((g) => SITUATIONS.some((s) => s.group === g)).forEach((g) => {
+  body.append(sosLink('Срочно к врачу', 'Опасные признаки и первая помощь'));
+  body.append(section('Что делать, если…'), menu(GROUP_ORDER.filter((g) => SITUATIONS.some((s) => s.group === g)).map((g) => {
     const [ic, tint] = GROUP_ICON[g] || ['paw', 't-apricot'];
-    groups.append(h('details.acc', null,
-      h('summary', null, h('span.ico.' + tint, null, icon(ic)), g, h('span.badge', { style: { marginLeft: '2px' } }, SITUATIONS.filter((s) => s.group === g).length)),
-      h('div.list', { style: { margin: '0 10px 10px', background: 'var(--surface-2)' } }, SITUATIONS.filter((s) => s.group === g).map(sitLink)),
-    ));
-  });
+    return { href: '#/ref/' + GROUP_SLUG[g], title: g, desc: GROUP_DESC[g], ico: ic, tint: tint.slice(2), right: h('span.badge', null, SITUATIONS.filter((s) => s.group === g).length) };
+  })));
 
-  groups.append(section('Безопасность'), h('div.list', null,
-    listLink('#/toxic', { title: 'Что ему нельзя', desc: 'Еда, лекарства, растения, предметы', ico: 'food', icoClass: 'red' }),
-    listLink('#/dangers', { title: 'Опасности дома', desc: 'Балкон, провода, диван, ёлка…', ico: 'home', icoClass: 'red' }),
-    ...SEASONAL.filter((s) => !seasonActive(s, t)).map((s) => listLink('#/season/' + s.id, { title: s.title, desc: `с ${mdLabel(s.from)} по ${mdLabel(s.to)}`, ico: 'calendar' })),
-  ));
+  const active = SEASONAL.filter((s) => seasonActive(s, t));
+  body.append(section('Безопасность'), menu([
+    { href: '#/toxic', title: 'Что ему нельзя', desc: 'Еда, лекарства, растения, мелкие предметы', ico: 'food', tint: 'rose' },
+    { href: '#/dangers', title: 'Опасности дома', desc: 'Балкон, провода, диван, ёлка', ico: 'home', tint: 'rose' },
+    { href: '#/ref/seasons', title: 'Сезонные советы', desc: active.length ? 'Сейчас: ' + active.map((s) => s.title).join(', ') : 'Новый год, зима, клещи', ico: 'snow', tint: 'butter' },
+  ]));
 
-  groups.append(section('Полезное'), h('div.list', null,
-    listLink('#/memo', { title: 'Памятка заводчика', desc: 'Перевод с польского', ico: 'memo', icoClass: 't-apricot' }),
-    listLink('#/contacts', { title: 'Контакты', desc: 'Ветеринар, клиника, грумер, чип', ico: 'phone', icoClass: 't-sky' }),
-    listLink('#/shopping', { title: 'Что купить', desc: 'Чек-лист покупок', ico: 'cart', icoClass: 't-sage' }),
-    listLink('#/glossary', { title: 'Польский словарик', desc: 'Для ветклиники и зоомагазина', ico: 'lang', icoClass: 't-lilac' }),
-    listLink('#/settings', { title: 'Резервная копия и настройки', desc: 'Перенести отметки на другой телефон', ico: 'gear', icoClass: 't-butter' }),
-  ));
-  root.append(groups);
+  body.append(section('Документы и контакты'), menu([
+    { href: '#/contacts', title: 'Контакты', desc: 'Ветклиники, грумер, чип', ico: 'phone', tint: 'sky' },
+    { href: '#/memo', title: 'Памятка заводчицы', desc: 'Перевод с польского', ico: 'memo', tint: 'apricot' },
+    { href: '#/shopping', title: 'Что купить', desc: 'Чек-лист покупок', ico: 'cart', tint: 'sage' },
+    { href: '#/glossary', title: 'Польский словарик', desc: 'Для ветклиники и зоомагазина', ico: 'lang', tint: 'lilac' },
+  ]));
+
+  body.append(section('Приложение'), menu([
+    { href: '#/family', title: 'Семья и синхронизация', desc: 'Общие отметки на двух телефонах', ico: 'users', tint: 'sage' },
+    { href: '#/settings', title: 'Резервная копия', desc: 'Сохранить или восстановить данные', ico: 'gear', tint: 'butter' },
+  ]));
+  root.append(body);
+  return root;
+}
+
+export function groupView(slug) {
+  const g = Object.keys(GROUP_SLUG).find((k) => GROUP_SLUG[k] === slug);
+  if (!g) return notFound('#/ref');
+  const root = h('div');
+  root.append(pageHead(g, { back: '#/ref', sos: true }));
+  root.append(h('div.list', null, SITUATIONS.filter((s) => s.group === g).map(sitLink)));
+  return root;
+}
+
+export function seasonsView() {
+  const t = D.today();
+  const root = h('div');
+  root.append(pageHead('Сезонные советы', { back: '#/ref' }));
+  root.append(menu(SEASONAL.map((s) => ({
+    href: '#/season/' + s.id, title: s.title, desc: `с ${mdLabel(s.from)} по ${mdLabel(s.to)}`,
+    ico: s.id === 'nye' ? 'spark' : s.id === 'ticks' ? 'leaf' : 'snow', tint: seasonActive(s, t) ? 'butter' : 'sky',
+    right: seasonActive(s, t) ? h('span.badge.warn', null, 'сейчас') : null,
+  }))));
   return root;
 }
 
@@ -80,7 +103,7 @@ export function situationView(id) {
   const s = SITUATIONS.find((x) => x.id === id);
   if (!s) return notFound('#/ref');
   const root = h('div');
-  root.append(pageHead(s.title, { back: '#/ref', sub: s.group }));
+  root.append(pageHead(s.title, { back: '#/ref/' + (GROUP_SLUG[s.group] || ''), sub: s.group }));
   root.append(h('div.card.accent', null, p(s.short)));
   if (s.urgent) {
     root.append(h('a.card.card-link.danger', { href: '#/emergency' },
@@ -161,7 +184,7 @@ export function seasonView(id) {
   const s = SEASONAL.find((x) => x.id === id);
   if (!s) return notFound('#/ref');
   const root = h('div');
-  root.append(pageHead(s.title, { back: '#/ref', sub: `с ${mdLabel(s.from)} по ${mdLabel(s.to)}` }));
+  root.append(pageHead(s.title, { back: '#/ref/seasons', sub: `с ${mdLabel(s.from)} по ${mdLabel(s.to)}` }));
   root.append(h('div.card', null, ...s.body.map((x) => p(x))));
   if (s.checklist?.length) {
     const ids = s.checklist.map((_, i) => `season:${s.id}:${i}`);
@@ -247,7 +270,7 @@ export function contactsView() {
 
 export function settingsView() {
   const root = h('div');
-  root.append(pageHead('Резервная копия', { back: '#/ref', sub: 'Отметки, вес и контакты хранятся только на этом телефоне' }));
+  root.append(pageHead('Резервная копия', { back: '#/ref', sub: 'Файл со всеми данными — на всякий случай. Для общих отметок на двух телефонах есть «Семья и синхронизация».' }));
   root.append(h('div.card', null,
     h('h3', null, 'Сохранить копию'),
     p('Создаст файл со всеми отметками. Его можно отправить себе или открыть на другом телефоне.', 'small muted'),
@@ -298,7 +321,12 @@ export function settingsView() {
   root.append(h('button.btn.ghost.block', {
     type: 'button', style: { color: 'var(--danger)', marginTop: '8px' },
     onclick: () => {
-      if (!confirm('Стереть все отметки, вес, фото и контакты на этом телефоне? Это нельзя отменить.')) return;
+      const inFamily = Boolean(sync.status().family);
+      const msg = inFamily
+        ? 'Телефон отключится от семьи, и все данные сотрутся ТОЛЬКО на этом телефоне (у остальных останутся). Продолжить?'
+        : 'Стереть все отметки, вес, фото и контакты на этом телефоне? Это нельзя отменить.';
+      if (!confirm(msg)) return;
+      if (inFamily) sync.leaveFamily(); // иначе стирание разошлось бы на все телефоны
       store.reset();
       toast('Данные стёрты');
     },

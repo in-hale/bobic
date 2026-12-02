@@ -5,6 +5,9 @@ import { healthView } from './views/health.js';
 import * as ref from './views/ref.js';
 import { scheduleView } from './views/schedule.js';
 import { vetView } from './views/vet.js';
+import { eventsView, careView, weightView, foodView, groomingView } from './views/health.js';
+import { familyView, joinView } from './views/family.js';
+import { startAutoSync, onRemoteChange } from './sync.js';
 
 const routes = [
   [/^\/today$/, todayView, 'today'],
@@ -16,7 +19,16 @@ const routes = [
   [/^\/stage\/([\w-]+)$/, stageView, 'plan'],
   [/^\/skill\/([\w-]+)$/, skillView, 'plan'],
   [/^\/health$/, healthView, 'health'],
+  [/^\/health\/events$/, eventsView, 'health'],
+  [/^\/health\/care$/, careView, 'health'],
+  [/^\/health\/weight$/, weightView, 'health'],
+  [/^\/health\/food$/, foodView, 'health'],
+  [/^\/health\/grooming$/, groomingView, 'health'],
   [/^\/ref$/, ref.refView, 'ref'],
+  [/^\/ref\/seasons$/, ref.seasonsView, 'ref'],
+  [/^\/ref\/(health|potty|behavior|sleep)$/, ref.groupView, 'ref'],
+  [/^\/family$/, familyView, 'ref'],
+  [/^\/join\/([A-Za-z0-9]+)$/, joinView, 'today'],
   [/^\/sit\/([\w-]+)$/, ref.situationView, 'ref'],
   [/^\/emergency$/, ref.emergencyView, 'ref'],
   [/^\/toxic$/, ref.toxicView, 'ref'],
@@ -61,6 +73,14 @@ function render() {
   if (target) target.scrollIntoView({ block: 'start' });
   else window.scrollTo(0, scrolls.get(raw) || 0);
 }
+
+// Пришли изменения с другого телефона — перерисовать экран (если человек сейчас не печатает).
+onRemoteChange(() => {
+  const a = document.activeElement;
+  if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return;
+  render();
+});
+startAutoSync();
 
 // Повторное нажатие на активную вкладку — наверх.
 document.getElementById('tabbar').addEventListener('click', (e) => {

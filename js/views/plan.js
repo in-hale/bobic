@@ -30,8 +30,7 @@ export function stagesView() {
   const cur = currentStage(weeks);
   const root = h('div');
   root.append(pageHead('План', { sub: 'Чему учить и когда — по возрасту Бобица' }), seg('stages'));
-  const tl = h('div.timeline');
-  STAGES.forEach((stage) => {
+  const item = (stage, { compact = false } = {}) => {
     const [from, to] = stageDates(stage);
     const ids = stage.tasks.map(taskId);
     const isCur = stage === cur;
@@ -42,12 +41,21 @@ export function stagesView() {
         isCur ? h('span.badge.now', null, 'сейчас') : null,
       ),
       h('h3', { style: { marginTop: '8px' } }, stage.title),
-      p(stage.focus, 'small muted'),
+      compact ? null : p(stage.focus, 'small muted'),
       liveProgress(ids),
     );
-    tl.append(h('div.tl-item' + (isCur ? '.now' : past ? '.past' : ''), null, h('span.tl-dot', null, past ? icon('check') : null), card));
-  });
-  root.append(tl);
+    return h('div.tl-item' + (isCur ? '.now' : past ? '.past' : ''), null, h('span.tl-dot', null, past ? icon('check') : null), card);
+  };
+  const idx = STAGES.indexOf(cur);
+  const past = STAGES.slice(0, idx);
+  // Прошедшие этапы свёрнуты, чтобы текущий всегда был сверху
+  if (past.length) {
+    root.append(h('details.acc', null,
+      h('summary', null, icon('check'), `Прошедшие этапы (${past.length})`),
+      h('div.inner', null, h('div.timeline', null, past.map((s) => item(s, { compact: true })))),
+    ));
+  }
+  root.append(h('div.timeline', null, STAGES.slice(idx).map((s) => item(s))));
   return root;
 }
 

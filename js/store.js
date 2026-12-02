@@ -24,10 +24,17 @@ function seed(s) {
     if (!s.done['ev-weigh-first']) s.done['ev-weigh-first'] = '2026-12-02';
     s.seeded.weight1 = true;
   }
+  // Корм от заводчицы известен: Royal Canin Mini Puppy
+  if (!s.seeded.food1) {
+    s.profile = s.profile || {};
+    if (!s.profile.food) s.profile.food = 'Royal Canin Mini Puppy';
+    if (!s.done['ev-food-name']) s.done['ev-food-name'] = '2026-12-02';
+    s.seeded.food1 = true;
+  }
   // Новый вопрос к ветеринару для тех, у кого список уже сохранён
   if (!s.seeded.vetqBabesia) {
     const q = 'Нужна ли прививка от бабезиоза? В Мазовии он частый.';
-    if (s.vetq && !s.vetq.some((x) => x.text === q)) s.vetq.push({ id: 'q-babesia', text: q, answer: '', done: false });
+    if (s.vetq && !s.vetq.some((x) => x.text === q)) s.vetq.push({ id: 'q-babesia', text: q, answer: '', done: false, n: 100 });
     s.seeded.vetqBabesia = true;
   }
   return s;
@@ -46,6 +53,8 @@ function load() {
 
 let state = load();
 const listeners = new Set();
+const saveHooks = new Set();
+let applyingRemote = false;
 
 function save(silent = false) {
   try {
@@ -53,7 +62,25 @@ function save(silent = false) {
   } catch (e) {
     alert('Не получилось сохранить: в памяти браузера не хватает места. Попробуйте поменять фото на меньшее.');
   }
+  saveHooks.forEach((fn) => fn(state, applyingRemote));
   if (!silent) listeners.forEach((fn) => fn());
+}
+
+// Срабатывает на каждое сохранение (и тихое тоже). fromRemote — изменение пришло с другого телефона.
+export function onSave(fn) {
+  saveHooks.add(fn);
+  return () => saveHooks.delete(fn);
+}
+
+// Применить изменения с другого телефона (без повторной отправки на сервер)
+export function applyRemote(fn) {
+  applyingRemote = true;
+  try {
+    fn(state);
+    save();
+  } finally {
+    applyingRemote = false;
+  }
 }
 
 export const get = () => state;

@@ -1,3 +1,6 @@
 .DS_Store
 .claude/
 node_modules/
+.wrangler/
+sync/.wrangler/
+sync/node_modules/

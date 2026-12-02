@@ -295,6 +295,40 @@ h2.section a { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-
 .tile svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tile .t { font-family: var(--round); font-weight: 750; line-height: 1.2; font-size: 16px; }
 
+/* ---------- Навигация: SOS, строки меню, «на сегодня» ---------- */
+.head-row { display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px; min-height: 36px; }
+.head-row .back { margin: 0 0 0 -8px; }
+.sos-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px 6px 9px; border-radius: 999px;
+  background: var(--danger); color: #fff; font-family: var(--round); font-weight: 800; font-size: 14px; letter-spacing: .04em;
+  box-shadow: 0 6px 14px -8px rgba(200, 50, 40, .8);
+}
+.sos-pill svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.top-row { display: flex; align-items: center; justify-content: space-between; margin: 4px 4px 12px; }
+.top-row .dateline { margin: 0; }
+.banner {
+  display: flex; align-items: center; gap: 10px; padding: 11px 14px; margin: 0 0 12px; border-radius: 16px;
+  background: var(--butter-bg); color: var(--text); font-size: 14.5px; font-weight: 600;
+}
+.banner svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--butter-fg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.banner .chev { margin-left: auto; color: var(--muted); font-size: 22px; line-height: 1; }
+.todo { padding: 6px 16px 10px; }
+.todo .todo-row { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); color: inherit; }
+.todo .todo-row:first-child { border-top: 0; }
+.todo .todo-row .ico { width: 30px; height: 30px; border-radius: 9px; }
+.todo .todo-row .ico svg { width: 17px; height: 17px; }
+.todo .check { padding: 11px 0; }
+.todo .check .details, .todo .check .links { display: none; }
+.todo-foot { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0 2px; border-top: 1px solid var(--line); font-weight: 650; font-size: 14.5px; }
+.todo-empty { padding: 14px 0; color: var(--muted); text-align: center; }
+.tile .tile-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.tile .tile-badge { font-size: 12px; font-weight: 750; padding: 3px 8px; border-radius: 999px; background: var(--surface); color: var(--tfg, var(--accent)); white-space: nowrap; }
+@media (prefers-color-scheme: dark) { .tile .tile-badge { background: rgba(255, 255, 255, .08); } }
+.tile .tile-sub { font-size: 13px; color: var(--muted); margin-top: 2px; font-family: -apple-system, sans-serif; font-weight: 500; }
+.sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 6px; vertical-align: 1px; }
+.sync-dot.err { background: var(--danger); }
+.sync-dot.wait { background: var(--warn); }
+
 /* ---------- Таймлайн этапов ---------- */
 .timeline { position: relative; padding-left: 30px; }
 .timeline::before { content: ""; position: absolute; left: 10px; top: 26px; bottom: 26px; width: 2px; border-radius: 2px; background: var(--line); }

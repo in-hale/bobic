@@ -1,17 +1,20 @@
 import { h, p, rich, icon, pageHead, section, bind, toast } from '../ui.js';
 import * as store from '../store.js';
 import * as D from '../dates.js';
-import { VET_QUESTIONS } from '../data/health.js';
+import { defaultVetq } from '../data/health.js';
 import { upcoming } from './health.js';
 
+const byOrder = (a, b) => (a.n ?? 0) - (b.n ?? 0);
+
 export function vetList() {
-  return store.get().vetq || VET_QUESTIONS.map((text, i) => ({ id: 'd' + i, text, answer: '', done: false }));
+  return [...(store.get().vetq || defaultVetq())].sort(byOrder);
 }
 
 function mutate(fn, opts) {
   store.update((s) => {
-    s.vetq = (s.vetq || VET_QUESTIONS.map((text, i) => ({ id: 'd' + i, text, answer: '', done: false }))).map((q) => ({ ...q }));
+    s.vetq = (s.vetq || defaultVetq()).map((q, i) => ({ n: i, ...q }));
     fn(s.vetq);
+    s.vetq.sort(byOrder);
   }, opts);
 }
 
@@ -58,7 +61,7 @@ export function vetView() {
       e.preventDefault();
       const text = input.value.trim();
       if (!text) return;
-      mutate((list) => list.unshift({ id: 'q' + Date.now(), text, answer: '', done: false }));
+      mutate((list) => list.unshift({ id: 'q' + Date.now(), text, answer: '', done: false, n: -Date.now() }));
       input.value = '';
       toast('Вопрос добавлен');
     },

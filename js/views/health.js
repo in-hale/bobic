@@ -1,10 +1,11 @@
-import { h, p, rich, icon, pageHead, section, bind, toast } from '../ui.js';
+import { h, p, rich, icon, pageHead, section, bind, toast, menu } from '../ui.js';
 import * as store from '../store.js';
 import * as D from '../dates.js';
 import { HISTORY, EVENTS, EVENT_TYPES } from '../data/health.js';
 import { FEEDING, GROOMING } from '../data/dog.js';
 import { openVetCount } from './vet.js';
-import { careSection } from './care.js';
+import { careSection, careStatus } from './care.js';
+import { CARE } from '../data/care.js';
 
 // ---------- События ----------
 export function allEvents() {
@@ -214,23 +215,53 @@ function addEventForm() {
   return det;
 }
 
-// ---------- Экран ----------
+// ---------- Экраны ----------
+function nearEvents(limit) {
+  const t = D.today();
+  return upcoming().filter((e) => D.diff(t, e.date) <= 45).slice(0, limit);
+}
+
+// Хаб: короткое меню с подсказками-статусами
 export function healthView() {
   const root = h('div');
-  root.append(pageHead('Здоровье', { sub: 'Прививки, паразиты, вес, кормление и уход' }));
+  root.append(pageHead('Здоровье', { sos: true }));
+  root.append(h('div.banner', { style: { background: 'var(--rose-bg)' } }, icon('sos'), h('span', null, 'Не давать ', h('strong', null, 'Simparica TRIO'), ' — просьба заводчицы')));
 
-  root.append(h('div.card.danger', null,
-    h('h3', null, 'Не давать Simparica TRIO'),
-    p('Так написала заводчица. Скажите об этом ветеринару, когда будете выбирать таблетки от клещей и блох.', 'small'),
-  ));
-  const vq = h('div.list');
-  bind(vq, (el) => el.replaceChildren(h('a', { href: '#/vet' },
-    h('span.ico.t-lilac', null, icon('memo')),
-    h('div.grow', null, h('div.title', null, 'Вопросы к ветеринару'), h('div.desc', null, `Открытых вопросов: ${openVetCount()}. Ответы врача — туда же`)),
-    h('span.chev', null, '›'),
-  )));
-  root.append(vq);
+  const near = h('div');
+  bind(near, (el) => {
+    const evs = nearEvents(2);
+    el.replaceChildren(
+      evs.length ? section('Ближайшее', ['Все', '#/health/events']) : '',
+      ...evs.map((e) => h('a.card-link', { href: '#/health/events' }, eventCard(e, { compact: true }))),
+    );
+  });
+  root.append(near);
 
+  const m = h('div');
+  bind(m, (el) => {
+    const s = store.get();
+    const next = upcoming()[0];
+    const due = CARE.filter((c) => { const st = careStatus(c); return st.started && st.left <= 0; });
+    const lastW = s.weights.at(-1);
+    el.replaceChildren(section('Разделы'), menu([
+      { href: '#/health/events', title: 'Прививки и визиты', desc: next ? `Дальше: ${next.title.toLowerCase()}, ${D.fmt(next.date)}` : 'Всё отмечено', ico: 'syringe', tint: 'lilac' },
+      { href: '#/health/care', title: 'Регулярный уход', desc: due.length ? `Пора: ${due.map((c) => c.title.toLowerCase()).join(', ')}` : 'Клещи, глисты, когти, уши, зубы, купание', ico: 'scissors', tint: 'apricot', right: due.length ? h('span.badge.danger', null, due.length) : null },
+      { href: '#/health/weight', title: 'Вес', desc: lastW ? `${lastW.kg.toLocaleString('ru-RU')} кг · ${D.fmt(lastW.date)}` : 'Ещё не взвешивали', ico: 'scale', tint: 'sky' },
+      { href: '#/vet', title: 'Вопросы к ветеринару', desc: `Открытых: ${openVetCount()}`, ico: 'flag', tint: 'rose' },
+      { href: '#/health/food', title: 'Кормление', desc: s.profile?.food || 'Что и сколько', ico: 'food', tint: 'butter' },
+      { href: '#/health/grooming', title: 'Шерсть, глаза, уши, когти', desc: 'Как и как часто ухаживать', ico: 'star', tint: 'sage' },
+    ]), menu([
+      { href: '#/emergency', title: 'Срочно к врачу', desc: 'Опасные признаки и первая помощь', ico: 'sos', tint: 'rose' },
+      { href: '#/glossary', title: 'Польский словарик', desc: 'szczepienie, odrobaczenie, kleszcze…', ico: 'lang', tint: 'lilac' },
+    ]));
+  });
+  root.append(m);
+  return root;
+}
+
+export function eventsView() {
+  const root = h('div');
+  root.append(pageHead('Прививки и визиты', { back: '#/health', sub: 'Что впереди и что уже сделано' }));
   const up = h('div');
   bind(up, (el) => {
     const t = D.today();
@@ -248,10 +279,6 @@ export function healthView() {
   });
   root.append(up, addEventForm());
 
-  root.append(section('Регулярный уход'), careSection());
-
-  root.append(section('Вес'), weightBlock());
-
   const hist = h('div');
   bind(hist, (el) => {
     const doneEvents = allEvents().filter((e) => store.isDone(e.id)).map((e) => ({
@@ -267,36 +294,51 @@ export function healthView() {
           h('div', { style: { fontWeight: 600 } }, it.title),
           h('div.small.muted', null, [it.product, it.note].filter(Boolean).join(' — ')),
         ),
-        it.id ? h('button.btn.ghost.small', {
-          type: 'button', title: 'Вернуть в «Впереди»',
-          onclick: () => store.setDone(it.id, false),
-        }, 'Отменить') : null,
+        it.id ? h('button.btn.ghost.small', { type: 'button', title: 'Вернуть в «Впереди»', onclick: () => store.setDone(it.id, false) }, 'Отменить') : null,
       ))),
-      h('p.note', null, 'Записи до 2 декабря — из ветпаспорта. Источник правды — бумажный паспорт: ветеринар вписывает туда всё.'),
+      h('p.note', null, 'Записи до 2 декабря — из ветпаспорта. Главный документ — бумажный паспорт: ветеринар вписывает туда всё.'),
     );
   });
   root.append(hist);
+  return root;
+}
 
-  const food = h('input', { type: 'text', placeholder: 'Название с пакета, например Royal Canin Mini Starter', maxlength: 100 });
+export function careView() {
+  const root = h('div');
+  root.append(pageHead('Регулярный уход', { back: '#/health' }));
+  root.append(careSection());
+  return root;
+}
+
+export function weightView() {
+  const root = h('div');
+  root.append(pageHead('Вес', { back: '#/health', sub: 'Взвешивайте раз в неделю, в один и тот же день' }));
+  root.append(weightBlock());
+  return root;
+}
+
+export function foodView() {
+  const root = h('div');
+  root.append(pageHead('Кормление', { back: '#/health' }));
+  const food = h('input', { type: 'text', placeholder: 'Название с пакета', maxlength: 100 });
   food.value = store.get().profile?.food || '';
   food.addEventListener('input', () => store.update((s) => { s.profile = { ...(s.profile || {}), food: food.value }; }, { silent: true }));
-  root.append(section('Кормление'), h('div.card', { id: 'feeding' },
-    h('label.field', null, h('span', null, 'Корм сейчас'), food),
-    h('ul.dots', null, FEEDING.points.map((t) => h('li', null, rich(t)))),
-  ));
+  root.append(h('div.card', null, h('label.field', { style: { margin: 0 } }, h('span', null, 'Корм сейчас'), food)));
+  root.append(h('div.card', null, h('ul.dots', null, FEEDING.points.map((t) => h('li', null, rich(t))))));
   root.append(h('div.card.warn', null, h('h3', null, 'Важно для маленьких щенков'), p(FEEDING.warning, 'small')));
   FEEDING.notes.forEach((n) => root.append(h('p.note', null, rich(n))));
+  return root;
+}
 
-  root.append(section('Уход за шерстью и телом'), h('div.card', { id: 'grooming' },
+export function groomingView() {
+  const root = h('div');
+  root.append(pageHead('Шерсть, глаза, уши, когти', { back: '#/health', sub: 'Отмечать, когда сделали, — в «Регулярном уходе»' }));
+  root.append(h('div.card', null,
     h('table.kv', null, GROOMING.map((g) => h('tr', null,
       h('td', null, g.what, h('div.tiny.muted', { style: { fontWeight: 500 } }, g.freq)),
       h('td.small', null, rich(g.how)),
     ))),
   ));
-
-  root.append(h('div.list', { style: { marginTop: '16px' } },
-    h('a', { href: '#/glossary' }, h('span.ico', null, icon('lang')), h('div.grow', null, h('div.title', null, 'Польский словарик для ветклиники'), h('div.desc', null, 'szczepienie, odrobaczenie, kleszcze…')), h('span.chev', null, '›')),
-    h('a', { href: '#/emergency' }, h('span.ico.red', null, icon('sos')), h('div.grow', null, h('div.title', null, 'Когда срочно к врачу')), h('span.chev', null, '›')),
-  ));
+  root.append(menu([{ href: '#/health/care', title: 'Регулярный уход', desc: 'Отметить когти, купание, уши…', ico: 'scissors', tint: 'apricot' }]));
   return root;
 }

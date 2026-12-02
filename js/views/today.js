@@ -1,13 +1,16 @@
-import { h, p, rich, icon, poodle, section, checkItem, liveProgress, bind, seasonActive, toast } from '../ui.js';
+import { h, p, rich, icon, poodle, sosPill, checkItem, bind, seasonActive, toast } from '../ui.js';
 import * as store from '../store.js';
 import * as D from '../dates.js';
-import { DOG, FEEDING } from '../data/dog.js';
+import { DOG } from '../data/dog.js';
 import { STAGES } from '../data/plan.js';
 import { SOCIAL, SOCIAL_UNTIL_WEEK } from '../data/social.js';
 import { SEASONAL } from '../data/reference.js';
-import { upcoming, eventCard } from './health.js';
+import { CARE } from '../data/care.js';
+import { EVENT_TYPES } from '../data/health.js';
+import { upcoming } from './health.js';
 import { nowCard } from './schedule.js';
-import { careDueCard } from './care.js';
+import { careStatus, markCare } from './care.js';
+import { openVetCount } from './vet.js';
 
 export function currentStage(weeks) {
   if (weeks < STAGES[0].fromWeek) return STAGES[0];
@@ -17,6 +20,7 @@ export function currentStage(weeks) {
 export const taskId = (t) => 'task:' + t.id;
 export const socialId = (it) => 'soc:' + it.id;
 
+// ---------- Фото ----------
 function photoPicker() {
   const input = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' } });
   input.addEventListener('change', async () => {
@@ -49,7 +53,7 @@ function squareThumb(file, size) {
   });
 }
 
-// Россыпь лапок на фоне шапки
+// ---------- Шапка ----------
 function paws() {
   const spots = [[78, 8, 26, 20], [88, 52, 18, -15], [64, 70, 14, 35], [94, 84, 22, 10], [8, 88, 16, -25]];
   return h('div.paws', null, spots.map(([x, y, s, r]) => {
@@ -72,8 +76,7 @@ function ageStat(days) {
     const w = Math.floor(days / 7), d = days % 7;
     return [h('b', null, w, h('small', null, ' нед')), h('span', null, d ? `и ${D.pl(d, 'день', 'дня', 'дней')}` : 'ровно')];
   }
-  const m = Math.floor(days / 30.44);
-  return [h('b', null, m, h('small', null, ' мес')), h('span', null, 'возраст')];
+  return [h('b', null, Math.floor(days / 30.44), h('small', null, ' мес')), h('span', null, 'возраст')];
 }
 
 function hero(t) {
@@ -85,11 +88,8 @@ function hero(t) {
     const photo = store.get().photo;
     el.replaceChildren(photo ? h('img', { src: photo, alt: DOG.name }) : poodle(), h('span.cam', null, icon('camera')));
   });
-
   const nextVacc = upcoming().find((e) => e.type === 'vaccine' && D.diff(t, e.date) >= 0);
-  const vaccDays = nextVacc ? D.diff(t, nextVacc.date) : null;
   const bday = birthdayLine(t);
-
   return h('div.hero', null,
     paws(),
     h('div.hero-top', null, avatar, input,
@@ -105,159 +105,110 @@ function hero(t) {
         ? h('div.stat', null, h('b', null, daysHome), h('span', null, daysHome === 1 ? 'первый день дома' : D.plural(daysHome, 'день', 'дня', 'дней') + ' дома'))
         : h('div.stat', null, h('b', null, -daysHome + 1), h('span', null, 'до приезда')),
       nextVacc
-        ? h('div.stat', null, h('b', null, vaccDays, h('small', null, ' дн')), h('span', null, 'до прививки'))
+        ? h('div.stat', null, h('b', null, D.diff(t, nextVacc.date), h('small', null, ' дн')), h('span', null, 'до прививки'))
         : h('div.stat', null, h('b', null, Math.max(0, 365 - a.days), h('small', null, ' дн')), h('span', null, 'до года')),
     ),
   );
 }
 
+// ---------- «На сегодня»: всё, что требует действия, в одном списке ----------
+function todayList(t, stage) {
+  const card = h('div.card.todo');
+  return bind(card, (el) => {
+    const rows = [];
+    // 1) Регулярный уход, который пора сделать
+    for (const c of CARE) {
+      const st = careStatus(c, t);
+      if (!st.started || st.left > 0) continue;
+      rows.push(h('div.todo-row', null,
+        h('span.ico.t-' + c.tint, null, icon(c.icon)),
+        h('div.grow', null, h('div', { style: { fontWeight: 600 } }, c.title), h('div.tiny.muted', null, st.left < 0 ? `пора — было ${D.relative(st.last, t)}` : 'сегодня')),
+        h('button.btn.small', { type: 'button', onclick: () => { markCare(c.id); toast(`${c.title}: отмечено`); } }, 'Сделано'),
+      ));
+    }
+    // 2) События здоровья: просроченные и ближайшие 3 дня
+    for (const e of upcoming()) {
+      const n = D.diff(t, e.date);
+      const relevant = (e.mode === 'from' && n <= 0) || (n <= 3 && e.mode !== 'from') || (e.mode === 'by' && n <= 5);
+      if (!relevant) continue;
+      const ty = EVENT_TYPES[e.type] || EVENT_TYPES.other;
+      const when = e.mode === 'from' && n <= 0 ? 'уже можно' : n < 0 ? `срок прошёл ${D.relative(e.date, t)}` : n === 0 ? 'сегодня' : D.relative(e.date, t);
+      rows.push(h('a.todo-row', { href: '#/health/events' },
+        h('span.ico.t-' + ty.tint, null, icon(ty.icon)),
+        h('div.grow', null, h('div', { style: { fontWeight: 600 } }, e.title), h('div.tiny.muted', null, `${ty.label} · ${when}`)),
+        h('span.chev.muted', { style: { fontSize: '22px' } }, '›'),
+      ));
+    }
+    // 3) Дела этапа: первые 3 невыполненные
+    const pend = stage.tasks.filter((x) => !store.isDone(taskId(x)));
+    pend.slice(0, 3).forEach((task) => rows.push(checkItem(taskId(task), task.text)));
+    const doneCount = stage.tasks.length - pend.length;
+    el.replaceChildren(
+      h('div.eyebrow', { style: { marginTop: '10px' } }, 'На сегодня'),
+      rows.length ? h('div', null, rows) : h('div.todo-empty', null, 'Всё сделано — можно просто играть с Бобицем.'),
+      h('div.todo-foot', null,
+        h('a', { href: '#/stage/' + stage.id }, `Этап «${stage.title}» · ${doneCount}/${stage.tasks.length}`),
+        h('a', { href: '#/plan' }, 'План ›'),
+      ),
+    );
+  });
+}
+
 function installHint() {
   const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   if (standalone) return null;
-  const card = h('div.card.accent', null,
-    h('div.eyebrow', null, 'Совет'),
-    h('h3', null, 'Поставьте Бобица на экран «Домой»'),
-    p('В Safari нажмите **«Поделиться»** (квадрат со стрелкой) → **«На экран „Домой“»**. Приложение будет открываться как обычное и работать без интернета.', 'small'),
-    p('Отметки хранятся на этом телефоне. Перенести их на другой можно в «Справочник → Резервная копия».', 'small muted'),
+  return bind(h('div'), (el) => el.replaceChildren(store.get().dismissed.install ? '' : h('div.card.accent', null,
+    h('h3', { style: { fontSize: '17px' } }, 'Поставьте Бобица на экран «Домой»'),
+    p('Safari → **«Поделиться»** → **«На экран „Домой“»**. Будет открываться как приложение и работать без интернета.', 'small'),
     h('button.btn.small.secondary', { type: 'button', onclick: () => store.update((s) => { s.dismissed.install = true; }) }, 'Понятно'),
-  );
-  return bind(h('div'), (el) => el.replaceChildren(store.get().dismissed.install ? '' : card));
+  )));
 }
 
-function seasonalCards(t) {
-  return SEASONAL.filter((s) => seasonActive(s, t)).slice(0, 2).map((s) =>
-    h('a.card.card-link.warn', { href: '#/season/' + s.id },
-      h('div.row', { style: { alignItems: 'flex-start' } },
-        h('span.ico.t-butter', { style: { background: 'var(--surface)' } }, icon(s.id === 'nye' ? 'spark' : s.id === 'ticks' ? 'leaf' : 'snow')),
-        h('div.grow', null,
-          h('div.eyebrow', null, 'Сейчас актуально'),
-          h('h3', null, s.title),
-          s.body?.[0] ? h('p.small', null, rich(s.body[0])) : null,
-          h('span.more', { style: { marginTop: '4px' } }, 'Подробнее'),
-        ),
-      ),
-    ),
+function tile(href, ico, title, tint, { badge, sub } = {}) {
+  return h('a.tile.t-' + tint, { href },
+    h('div.tile-top', null, h('span.tile-ico', null, icon(ico)), badge ? h('span.tile-badge', null, badge) : null),
+    h('div', null, h('span.t', null, title), sub ? h('div.tile-sub', null, sub) : null),
   );
 }
 
-function stageCard(stage) {
-  const from = D.weekDate(DOG.birth, stage.fromWeek), to = D.add(D.weekDate(DOG.birth, stage.toWeek), -1);
-  const ids = stage.tasks.map(taskId);
-  const list = h('ul.checklist');
-  const pending = stage.tasks.filter((x) => !store.isDone(taskId(x)));
-  const show = (pending.length ? pending : stage.tasks).slice(0, 5);
-  show.forEach((task) => list.append(checkItem(taskId(task), task.text, {
-    links: task.skill ? [['Как научить', '#/skill/' + task.skill]] : [],
-  })));
-  return h('div.card', null,
-    h('div.row.between', null,
-      h('div.eyebrow', { style: { margin: 0 } }, `${D.fmtShort(from)} – ${D.fmtShort(to)}`),
-      h('span.badge.now', null, 'этот этап'),
-    ),
-    h('h3', { style: { marginTop: '8px' } }, stage.title),
-    p(stage.focus, 'small muted'),
-    liveProgress(ids),
-    pending.length ? null : p('Все дела этапа отмечены — отлично! Можно заглянуть в следующий этап.', 'small'),
-    list,
-    h('a.more', { href: '#/stage/' + stage.id }, `Весь этап · ${stage.tasks.length} дел`),
-  );
-}
-
-function socialCard(weeks, t) {
-  if (weeks >= SOCIAL_UNTIL_WEEK + 2) return null;
-  const until = D.weekDate(DOG.birth, SOCIAL_UNTIL_WEEK);
-  const left = D.diff(t, until);
-  const ids = SOCIAL.flatMap((c) => c.items.map(socialId));
-  return h('a.card.card-link.sage', { href: '#/plan/social' },
-    h('div.row', { style: { alignItems: 'flex-start', gap: '14px' } },
-      h('div.grow', null,
-        h('div.eyebrow', null, 'Окно социализации'),
-        h('h3', null, left > 0 ? 'Знакомим с миром' : 'Окно закрывается'),
-        p(left > 0
-          ? `До ~${SOCIAL_UNTIL_WEEK} недель (${D.fmt(until)}) всё новое запоминается как «нормальное». Пара знакомств в день: люди, звуки, места.`
-          : 'Новое теперь осваивается медленнее, но знакомить с миром по-прежнему важно — спокойно и с лакомством.', 'small'),
-      ),
-      left > 0 ? h('div', { style: { textAlign: 'center', flex: 'none', minWidth: '64px' } },
-        h('div.big-num', { style: { color: 'var(--sage-fg)' } }, left),
-        h('div.tiny.muted', { style: { fontWeight: 650 } }, D.plural(left, 'день', 'дня', 'дней')),
-      ) : null,
-    ),
-    liveProgress(ids),
-    h('span.more', { style: { marginTop: '6px' } }, 'Чек-лист знакомств'),
-  );
-}
-
-function weightNudge(t) {
-  const ws = store.get().weights;
-  const last = ws.at(-1);
-  if (last && D.diff(last.date, t) < 7) return null;
-  return h('div.list', null, h('a', { href: '#/health?to=weight' },
-    h('span.ico.t-sky', null, icon('scale')),
-    h('div.grow', null,
-      h('div.title', null, last ? 'Пора взвесить' : 'Взвесьте Бобица'),
-      h('div.desc', null, last ? `Последний раз — ${D.relative(last.date, t)}, ${last.kg.toLocaleString('ru-RU')} кг` : 'Раз в неделю — и будет виден рост'),
-    ),
-    h('span.chev', null, '›'),
-  ));
-}
-
-function tile(href, ico, text, tint) {
-  return h('a.tile.t-' + tint, { href }, h('span.tile-ico', null, icon(ico)), h('span.t', null, text));
+function tiles(t, weeks) {
+  const box = h('div');
+  return bind(box, (el) => {
+    const s = store.get();
+    const until = D.weekDate(DOG.birth, SOCIAL_UNTIL_WEEK);
+    const socLeft = D.diff(t, until);
+    const socIds = SOCIAL.flatMap((c) => c.items.map(socialId));
+    const socDone = socIds.filter(store.isDone).length;
+    const careDue = CARE.filter((c) => { const st = careStatus(c, t); return st.started && st.left <= 0; }).length;
+    const lastW = s.weights.at(-1);
+    el.replaceChildren(h('div.grid2', null,
+      tile('#/schedule', 'calendar', 'Режим дня', 'lilac', { sub: 'сон, еда, туалет по часам' }),
+      tile('#/plan/social', 'users', 'Социализация', 'sage', { badge: socLeft > 0 ? `${socLeft} дн` : null, sub: `${socDone} из ${socIds.length} знакомств` }),
+      tile('#/health/care', 'scissors', 'Регулярный уход', 'apricot', { badge: careDue ? `пора: ${careDue}` : null, sub: 'клещи, когти, купание' }),
+      tile('#/health/weight', 'scale', 'Вес', 'sky', { sub: lastW ? `${lastW.kg.toLocaleString('ru-RU')} кг · ${D.fmtShort(lastW.date)}` : 'ещё не взвешивали' }),
+      tile('#/vet', 'flag', 'Вопросы врачу', 'rose', { badge: String(openVetCount()), sub: 'к ближайшему визиту' }),
+      tile('#/memo', 'memo', 'Памятка заводчицы', 'butter', { sub: 'перевод с польского' }),
+    ));
+  });
 }
 
 export function todayView() {
   const t = D.today();
-  const a = D.age(DOG.birth, t);
-  const stage = currentStage(a.weeks);
+  const weeks = D.age(DOG.birth, t).weeks;
+  const stage = currentStage(weeks);
+  const weekday = D.parse(t).toLocaleDateString('ru-RU', { weekday: 'long' });
   const root = h('div');
 
-  const weekday = D.parse(t).toLocaleDateString('ru-RU', { weekday: 'long' });
-  root.append(h('div.dateline', null, `${weekday}, ${D.fmt(t)}`));
+  root.append(h('div.top-row', null, h('div.dateline', null, `${weekday}, ${D.fmt(t)}`), sosPill()));
   root.append(hero(t));
+
+  const season = SEASONAL.filter((s) => seasonActive(s, t))[0];
+  if (season) root.append(h('a.banner', { href: '#/season/' + season.id }, icon(season.id === 'nye' ? 'spark' : season.id === 'ticks' ? 'leaf' : 'snow'), season.title, h('span.chev', null, '›')));
+
   root.append(nowCard());
-  root.append(careDueCard());
+  root.append(todayList(t, stage));
   const hint = installHint();
   if (hint) root.append(hint);
-  root.append(...seasonalCards(t));
-
-  const next = h('div');
-  bind(next, (el) => {
-    const evs = upcoming().filter((e) => D.diff(t, e.date) <= 45).slice(0, 3);
-    el.replaceChildren(
-      evs.length ? section('Ближайшее', ['Здоровье', '#/health']) : '',
-      ...evs.map((e) => h('a.card-link', { href: '#/health' }, eventCard(e, { compact: true }))),
-    );
-  });
-  root.append(next);
-
-  root.append(section('Чем заняться', ['План', '#/plan']), stageCard(stage));
-  const sc = socialCard(a.weeks, t);
-  if (sc) root.append(sc);
-  const wn = weightNudge(t);
-  if (wn) root.append(wn);
-
-  root.append(h('a.card.card-link', { href: '#/health?to=feeding' },
-    h('div.row', { style: { alignItems: 'flex-start' } },
-      h('span.ico.t-butter', null, icon('food')),
-      h('div.grow', null,
-        h('div.eyebrow', null, 'Кормление'),
-        store.get().profile?.food ? h('div', { style: { fontWeight: 650, marginBottom: '4px' } }, store.get().profile.food) : null,
-        p(FEEDING.short, 'small'),
-      ),
-      h('span.chev.muted', { style: { fontSize: '24px', lineHeight: 1 } }, '›'),
-    ),
-  ));
-
-  root.append(section('Под рукой'),
-    h('a.sos', { href: '#/emergency' }, h('span.sos-ico', null, icon('sos')), h('div', null, h('div.t', null, 'Срочно к врачу?'), h('div.d', null, 'Опасные признаки и первая помощь'))),
-    h('div.grid2', null,
-      tile('#/schedule', 'calendar', 'Режим дня', 'lilac'),
-      tile('#/vet', 'flag', 'Вопросы к ветеринару', 'rose'),
-      tile('#/memo', 'memo', 'Памятка заводчицы', 'apricot'),
-      tile('#/contacts', 'phone', 'Контакты', 'sky'),
-      tile('#/dangers', 'home', 'Опасности дома', 'butter'),
-      tile('#/shopping', 'cart', 'Что купить', 'sage'),
-    ),
-  );
+  root.append(tiles(t, weeks));
   return root;
 }
