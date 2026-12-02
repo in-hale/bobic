@@ -107,6 +107,13 @@ export function skillView(id) {
   const root = h('div');
   root.append(pageHead(s.title, { back: '#/plan/skills', sub: `${s.group} · начинать с ${s.startWeek} недель` }));
   root.append(h('div.card.accent', null, p(s.summary)));
+  if (s.setup?.length) {
+    const ids = s.setup.map((it) => `skill:${s.id}:setup:${it.id}`);
+    root.append(section('Подготовка'), h('div.card', null,
+      liveProgress(ids),
+      h('ul.checklist', null, s.setup.map((it, i) => checkItem(ids[i], it.text, { details: it.details }))),
+    ));
+  }
   root.append(section('Шаги'), h('div.card', null, h('ol.steps', null, s.steps.map((st) => h('li', null, rich(st))))));
   if (s.mistakes?.length) root.append(section('Частые ошибки'), h('div.card', null, h('ul.dots.x', null, s.mistakes.map((m) => h('li', null, rich(m))))));
   if (s.doneWhen) root.append(section('Когда считать освоенным'), h('div.card.ok', null, p(s.doneWhen)));
