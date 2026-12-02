@@ -86,8 +86,8 @@ export const MEMO_NOTES = [
 
 // Контакты по умолчанию — можно поменять в приложении.
 export const DEFAULT_CONTACTS = [
+  { key: 'vet2', label: 'Ближайшая ветклиника', value: 'Rakowski Vet, ul. Rakowska 5/U2A, Warszawa. Будни примерно 10:00–20:00, суббота до 15–16, воскресенье — уточнить. Не круглосуточная.', phone: '662 228 337' },
   { key: 'vet', label: 'Ветеринар заводчицы', value: 'Lek. wet. Maciej Drzymulski, ul. Zagórzańska 27H, Warszawa', phone: '605 140 306' },
-  { key: 'vet2', label: 'Наша ветклиника', value: '', phone: '', hint: 'Клиника, куда будете ходить постоянно' },
   { key: 'clinic24', label: 'Круглосуточная клиника', value: '', phone: '', hint: 'Найдите заранее ближайшую: «całodobowa klinika weterynaryjna»' },
   { key: 'breeder', label: 'Заводчик', value: '', phone: '' },
   { key: 'groomer', label: 'Грумер', value: '', phone: '' },
