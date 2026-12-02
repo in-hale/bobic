@@ -19,6 +19,32 @@ async function share(link) {
   try { await navigator.clipboard.writeText(link); toast('Ссылка скопирована'); } catch { prompt('Скопируйте ссылку:', link); }
 }
 
+// Подключение изнутри приложения: на iPhone приложение с экрана «Домой» не видит то, что открывали в Safari.
+function joinForm(onDone) {
+  const input = h('input', { type: 'text', placeholder: 'Вставьте ссылку-приглашение', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+  const btn = h('button.btn.block', { type: 'submit' }, 'Подключиться');
+  return h('form.card', {
+    onsubmit: async (e) => {
+      e.preventDefault();
+      const m = input.value.trim().match(/(?:join\/)?([A-Za-z0-9]{20,64})\s*$/);
+      if (!m) { alert('Не похоже на ссылку-приглашение. Скопируйте её целиком из сообщения.'); return; }
+      btn.disabled = true; btn.textContent = 'Подключаю…';
+      try {
+        await sync.joinFamily(m[1]);
+        toast('Готово! Телефон в семье');
+        onDone();
+      } catch (err) {
+        btn.disabled = false; btn.textContent = 'Подключиться';
+        alert('Не получилось подключиться: ' + err.message);
+      }
+    },
+  },
+    p('Скопируйте ссылку из сообщения и вставьте сюда. Так подключается приложение, которое стоит на экране «Домой».', 'small muted'),
+    h('label.field', null, input),
+    btn,
+  );
+}
+
 export function familyView() {
   const root = h('div');
   root.append(pageHead('Семья и синхронизация', { back: '#/ref', sub: 'Общие отметки, вес, уход и вопросы к врачу на всех ваших телефонах' }));
@@ -30,9 +56,10 @@ export function familyView() {
         h('div.card', null,
           h('h3', null, 'Как это работает'),
           h('ol.steps.small', null,
-            h('li', null, rich('На **этом** телефоне нажмите «Создать семью» — все отметки отсюда станут общими.')),
-            h('li', null, rich('Отправьте ссылку-приглашение второму человеку (в мессенджере).')),
-            h('li', null, rich('Он открывает ссылку **в Safari** и подтверждает. Его отметки объединятся с вашими.')),
+            h('li', null, rich('Сначала поставьте приложение на экран «Домой» на обоих телефонах и дальше открывайте его оттуда.')),
+            h('li', null, rich('На **одном** телефоне нажмите «Создать семью» — все отметки отсюда станут общими.')),
+            h('li', null, rich('Отправьте ссылку-приглашение второму человеку в мессенджере.')),
+            h('li', null, rich('Он копирует ссылку, открывает приложение с экрана «Домой» → «Справочник» → «Семья и синхронизация» и вставляет её внизу.')),
           ),
           p('Данные хранятся на вашем сервере Cloudflare. Кто знает ссылку — тот видит данные, поэтому не публикуйте её.', 'small muted'),
         ),
@@ -44,7 +71,8 @@ export function familyView() {
             render();
           },
         }, icon('users'), 'Создать семью'),
-        p('Если семья уже создана на другом телефоне — просто откройте здесь ссылку-приглашение.', 'note'),
+        section('Семья уже есть на другом телефоне?'),
+        joinForm(render),
       );
       return;
     }
@@ -55,7 +83,7 @@ export function familyView() {
       h('div.card.sage', null, h('div.eyebrow', null, 'Синхронизация включена'), line),
       section('Пригласить второй телефон'),
       h('div.card', null,
-        p('Отправьте эту ссылку. Её нужно открыть в **Safari** на втором телефоне, а потом поставить приложение на экран «Домой».', 'small'),
+        p('Отправьте ссылку в мессенджере. На втором телефоне: скопировать ссылку → открыть Бобица с экрана «Домой» → «Справочник» → «Семья и синхронизация» → вставить. Если приложение ещё не установлено, можно просто открыть ссылку в Safari.', 'small'),
         h('button.btn.block', { type: 'button', onclick: () => share(sync.inviteLink()) }, icon('users'), 'Отправить приглашение'),
         h('details', { style: { marginTop: '10px' } },
           h('summary.small.muted', { style: { cursor: 'pointer' } }, 'Показать ссылку'),
@@ -109,6 +137,6 @@ export function joinView(code) {
     },
   }, 'Подключить');
   root.append(btn);
-  root.append(p('Совет: после подключения поставьте приложение на экран «Домой» (Safari → «Поделиться» → «На экран „Домой“»).', 'note'));
+  root.append(p('Важно для iPhone: приложение на экране «Домой» хранит данные отдельно от Safari. Если пользуетесь им оттуда — откройте его и вставьте эту же ссылку в «Справочник» → «Семья и синхронизация».', 'note'));
   return root;
 }
