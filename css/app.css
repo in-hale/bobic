@@ -362,6 +362,24 @@ h2.section a { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-
 ol.steps > li.past { opacity: .5; }
 ol.steps > li.cur { font-weight: 600; }
 
+/* ---------- Ритуалы: утро, перед сном, ночь ---------- */
+.ritual { background: var(--tbg, var(--surface)); box-shadow: none; }
+.ritual-head { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; }
+.ritual-head .ico { background: var(--surface); color: var(--tfg); }
+.ritual-head h3 { margin: 0; }
+.ritual-count { font-family: var(--round); font-weight: 800; font-size: 15px; color: var(--tfg); }
+.ritual-steps { display: flex; flex-direction: column; }
+.ritual-step { display: flex; align-items: flex-start; gap: 11px; padding: 9px 0; border: 0; border-top: 1px solid color-mix(in srgb, var(--tfg, var(--muted)) 15%, transparent); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ritual-step:first-child { border-top: 0; }
+.ritual-step .box { flex: none; width: 24px; height: 24px; border-radius: 8px; border: 2px solid color-mix(in srgb, var(--tfg, var(--muted)) 45%, transparent); display: grid; place-items: center; margin-top: 1px; }
+.ritual-step .box svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.ritual-step.done .box { background: var(--ok); border-color: var(--ok); }
+.ritual-step.done .box svg { opacity: 1; }
+.ritual-step.done .ritual-text { color: var(--muted); }
+.ritual-text { font-size: 14.5px; line-height: 1.4; }
+.ritual-foot { display: flex; justify-content: space-between; margin-top: 10px; font-size: 14px; font-weight: 600; }
+.ritual-foot a { color: var(--tfg, var(--accent)); }
+
 /* ---------- Камера ---------- */
 .cam-banner { display: flex; align-items: center; gap: 13px; padding: 14px 16px; margin: 0 0 12px; border-radius: var(--radius); background: var(--rose-bg); color: var(--text); transition: transform .15s; }
 .cam-banner:active { transform: scale(.985); }

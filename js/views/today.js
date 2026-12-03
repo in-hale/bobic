@@ -13,6 +13,7 @@ import { careStatus, markCare } from './care.js';
 import { openVetCount } from './vet.js';
 import * as sync from '../sync.js';
 import { dailyCard } from './daily.js';
+import { ritualCard } from './rituals.js';
 
 export function currentStage(weeks) {
   if (weeks < STAGES[0].fromWeek) return STAGES[0];
@@ -240,7 +241,8 @@ export function todayView() {
   const season = SEASONAL.filter((s) => seasonActive(s, t))[0];
   if (season) root.append(h('a.banner', { href: '#/season/' + season.id }, icon(season.id === 'nye' ? 'spark' : season.id === 'ticks' ? 'leaf' : 'snow'), season.title, h('span.chev', null, '›')));
 
-  root.append(nowCard());
+  // Утром, перед сном и ночью — список на это время; в остальное время — «Режим дня · сейчас»
+  root.append(ritualCard(t) || nowCard());
   root.append(dailyCard(t));
   root.append(todayList(t, stage));
   const hint = installHint();

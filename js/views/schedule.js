@@ -3,6 +3,7 @@ import * as store from '../store.js';
 import * as D from '../dates.js';
 import { DOG } from '../data/dog.js';
 import { DEFAULT_SCHEDULE, buildSchedule, currentIndex, fmtTime } from '../data/schedule.js';
+import { ritualMenu } from './rituals.js';
 
 const TYPE = {
   potty: { icon: 'leaf', tint: 'sage' },
@@ -103,14 +104,8 @@ export function scheduleView() {
   scheduleView.scrolled = false;
   root.append(list);
 
-  root.append(section('Ночь'), h('div.card', null,
-    h('ul.dots.small', null,
-      h('li', null, rich('Спальня небольшая, поэтому **на ночь — переноска у кровати**, а манеж остаётся в гостиной для дневного сна.')),
-      h('li', null, rich('Пелёнку на ночь положите в спальне, недалеко от переноски, чтобы не носить его через всю квартиру.')),
-      h('li', null, rich('Проснулся и скулит — скорее всего, в туалет. **Молча** на пелёнку и обратно, без света, разговоров и игр.')),
-      h('li', null, rich('Если просыпается раньше вас — так же: пелёнка и обратно спать. Через пару недель он подстроится под ваш поздний ритм.')),
-    ),
-  ));
+  root.append(section('Утро, перед сном, ночь'), ritualMenu());
+  root.append(p('Спальня небольшая, поэтому на ночь — лежанка или переноска у кровати, а манеж остаётся в гостиной для дневного сна. Пелёнку на ночь кладите в дальний угол спальни.', 'note'));
 
   root.append(section('Работа и уходы из дома'), h('div.card', null,
     h('ul.dots.small', null,
