@@ -5,7 +5,7 @@ import { DOG } from '../data/dog.js';
 import { STAGES } from '../data/plan.js';
 import { SKILLS } from '../data/skills.js';
 import { SOCIAL, SOCIAL_RULES, SOCIAL_UNTIL_WEEK } from '../data/social.js';
-import { currentStage, taskId, socialId } from './today.js';
+import { currentStage, taskId, socialId, leftovers } from './today.js';
 import { dailyInRange, stepOf, stepBlock } from './daily.js';
 
 const skillId = (s) => 'skill:' + s.id;
@@ -70,6 +70,18 @@ export function stageView(id) {
   root.append(h('div.card.accent', null, h('div.eyebrow', null, 'Главное'), p(stage.focus), liveProgress(stage.tasks.map(taskId))));
   if (stage.warnings?.length) {
     root.append(h('div.card.warn', null, h('h3', null, 'Внимание'), h('ul.dots.small', null, stage.warnings.map((w) => h('li', null, rich(w))))));
+  }
+  // На текущем этапе — то, что не успели раньше
+  const weeks = D.age(DOG.birth, D.today()).weeks;
+  if (currentStage(weeks) === stage) {
+    const left = leftovers(stage);
+    if (left.length) {
+      root.append(section('Не успели раньше'));
+      root.append(h('div.card', null, h('ul.checklist', null, left.map(({ task, st }) => checkItem(taskId(task), task.text, {
+        details: `С этапа «${st.title}». ${task.details || ''}`,
+        links: task.skill && SKILLS.some((s) => s.id === task.skill) ? [['Как научить: ' + SKILLS.find((s) => s.id === task.skill).title, '#/skill/' + task.skill]] : [],
+      })))));
+    }
   }
   root.append(section('Дела'));
   root.append(h('div.card', null, h('ul.checklist', null, stage.tasks.map((task) => checkItem(taskId(task), task.text, {

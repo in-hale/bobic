@@ -23,6 +23,13 @@ export function currentStage(weeks) {
 }
 
 export const taskId = (t) => 'task:' + t.id;
+
+// Незакрытые дела прошлых этапов — не теряются, когда начинается новый
+export function leftovers(stage) {
+  return STAGES.slice(0, STAGES.indexOf(stage))
+    .flatMap((st) => st.tasks.map((task) => ({ task, st })))
+    .filter(({ task }) => !store.isDone(taskId(task)));
+}
 export const socialId = (it) => 'soc:' + it.id;
 
 // ---------- Фото ----------
@@ -157,9 +164,11 @@ function todayList(t, stage) {
         h('span.chev.muted', { style: { fontSize: '22px' } }, '›'),
       ));
     }
-    // 4) Дела этапа: первые 3 невыполненные
-    const pend = stage.tasks.filter((x) => !store.isDone(taskId(x)));
+    // 4) Хвосты прошлых этапов (до двух) и дела текущего.
     // Чтобы карточка не разрасталась: всего строк — не больше пяти, но хотя бы одно дело этапа
+    const left = leftovers(stage);
+    left.slice(0, 2).forEach(({ task, st }) => rows.push(checkItem(taskId(task), task.text, { details: `С этапа «${st.title}»` })));
+    const pend = stage.tasks.filter((x) => !store.isDone(taskId(x)));
     pend.slice(0, Math.max(1, 5 - rows.length)).forEach((task) => rows.push(checkItem(taskId(task), task.text)));
     const doneCount = stage.tasks.length - pend.length;
     el.replaceChildren(
