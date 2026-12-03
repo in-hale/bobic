@@ -1,6 +1,6 @@
 // Офлайн-кэш: сначала отдаём из кэша, параллельно обновляем с сервера.
 // При изменении файлов увеличьте VERSION — старый кэш удалится.
-const VERSION = 'bobic-v6';
+const VERSION = 'bobic-v7';
 const CORE = [
   './',
   './index.html',
@@ -19,10 +19,12 @@ const CORE = [
   './js/views/care.js',
   './js/views/family.js',
   './js/views/camera.js',
+  './js/views/daily.js',
   './js/sync.js',
   './js/cam.js',
   './js/sound.js',
   './js/data/care.js',
+  './js/data/daily.js',
   './js/data/schedule.js',
   './js/data/dog.js',
   './js/data/health.js',

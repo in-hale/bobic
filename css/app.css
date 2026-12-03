@@ -328,6 +328,40 @@ h2.section a { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-
 .tile .tile-sub { font-size: 13px; color: var(--muted); margin-top: 2px; font-family: -apple-system, sans-serif; font-weight: 500; }
 
 
+/* ---------- Занятия на сегодня ---------- */
+.daily-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin: 0 0 6px; }
+.daily-count { font-family: var(--round); font-weight: 800; font-size: 20px; }
+.week-strip { display: flex; gap: 5px; }
+.wd { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.wd .ring { width: 20px; height: 20px; border-radius: 50%; background: conic-gradient(var(--ok) var(--p), var(--surface-2) 0); position: relative; }
+.wd .ring::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--surface); }
+.wd-name { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+.wd.today .wd-name { color: var(--text); font-weight: 800; }
+.wd.none { opacity: .3; }
+.daily-row { display: flex; align-items: center; gap: 11px; padding: 11px 0; border-top: 1px solid var(--line); }
+.daily-list > :first-child .daily-row, .daily-list > .daily-row:first-child { border-top: 0; }
+.daily-row .box { flex: none; width: 28px; height: 28px; border-radius: 9px; border: 2px solid color-mix(in srgb, var(--muted) 45%, transparent); background: none; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.daily-row .box svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.daily-row.done .box { background: var(--ok); border-color: var(--ok); }
+.daily-row.done .box svg { opacity: 1; }
+.daily-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.daily-title { font-weight: 650; font-size: 15.5px; }
+.daily-row.done .daily-title { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.daily-text { font-size: 13px; color: var(--muted); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.daily-row.open .daily-text { -webkit-line-clamp: unset; }
+.daily-row .chev { color: var(--muted); font-size: 22px; line-height: 1; transition: transform .2s; }
+.daily-row.open .chev { transform: rotate(90deg); }
+.dots { display: flex; gap: 4px; flex: none; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--surface-2); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--muted) 40%, transparent); }
+.dot.on { background: var(--ok); box-shadow: none; }
+.daily-body { margin: 0 0 8px 39px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); }
+.daily-body .checklist .check { padding: 9px 0; }
+.step-no { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); margin: 0 0 4px; }
+.step-text { font-size: 14.5px; line-height: 1.45; }
+.step-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+ol.steps > li.past { opacity: .5; }
+ol.steps > li.cur { font-weight: 600; }
+
 /* ---------- Камера ---------- */
 .cam-banner { display: flex; align-items: center; gap: 13px; padding: 14px 16px; margin: 0 0 12px; border-radius: var(--radius); background: var(--rose-bg); color: var(--text); transition: transform .15s; }
 .cam-banner:active { transform: scale(.985); }

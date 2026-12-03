@@ -13,6 +13,8 @@ const DEFAULTS = () => ({
   vetq: null,      // вопросы к ветеринару: [{ id, text, answer, done, n }] — null → список по умолчанию
   care: {},        // регулярный уход: id → { history: ['YYYY-MM-DD'], every, product }
   profile: {},     // мелкие поля: { food } — пусто → корм по умолчанию из dog.js
+  daily: {},       // ежедневные занятия: 'YYYY-MM-DD' → { id занятия: сколько подходов }
+  steps: {},       // шаги навыков: id навыка → номер текущего шага
 });
 
 function load() {

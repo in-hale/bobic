@@ -35,6 +35,8 @@ export function units(s) {
   for (const q of s.vetq || []) u['vetq:' + q.id] = { text: q.text, answer: q.answer || '', done: Boolean(q.done), n: q.n };
   for (const [id, r] of Object.entries(s.care || {})) u['care:' + id] = r;
   for (const [k, v] of Object.entries(s.profile || {})) u['profile:' + k] = v;
+  for (const [date, day] of Object.entries(s.daily || {})) for (const [id, n] of Object.entries(day)) u[`daily:${date}:${id}`] = n;
+  for (const [id, n] of Object.entries(s.steps || {})) u['step:' + id] = n;
   if (s.contacts) u.contacts = s.contacts;
   if (s.schedule) u.schedule = s.schedule;
   if (s.photo) u.photo = s.photo;
@@ -64,6 +66,15 @@ function applyUnit(s, key, v) {
       break;
     case 'care': s.care = s.care || {}; if (v == null) delete s.care[id]; else s.care[id] = v; break;
     case 'profile': s.profile = s.profile || {}; if (v == null) delete s.profile[id]; else s.profile[id] = v; break;
+    case 'daily': {
+      const date = id.slice(0, 10), item = id.slice(11);
+      s.daily = s.daily || {};
+      const day = { ...(s.daily[date] || {}) };
+      if (v == null) delete day[item]; else day[item] = v;
+      if (Object.keys(day).length) s.daily[date] = day; else delete s.daily[date];
+      break;
+    }
+    case 'step': s.steps = s.steps || {}; if (v == null) delete s.steps[id]; else s.steps[id] = v; break;
     case 'contacts': s.contacts = v; break;
     case 'schedule': s.schedule = v; break;
     case 'photo': s.photo = v; break;

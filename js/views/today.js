@@ -12,6 +12,7 @@ import { nowCard } from './schedule.js';
 import { careStatus, markCare } from './care.js';
 import { openVetCount } from './vet.js';
 import * as sync from '../sync.js';
+import { dailyCard } from './daily.js';
 
 export function currentStage(weeks) {
   if (weeks < STAGES[0].fromWeek) return STAGES[0];
@@ -145,7 +146,7 @@ function todayList(t, stage) {
     pend.slice(0, 3).forEach((task) => rows.push(checkItem(taskId(task), task.text)));
     const doneCount = stage.tasks.length - pend.length;
     el.replaceChildren(
-      h('div.eyebrow', { style: { marginTop: '10px' } }, 'На сегодня'),
+      h('div.eyebrow', { style: { marginTop: '10px' } }, 'Дела'),
       rows.length ? h('div', null, rows) : h('div.todo-empty', null, 'Всё сделано — можно просто играть с Бобицем.'),
       h('div.todo-foot', null,
         h('a', { href: '#/stage/' + stage.id }, `Этап «${stage.title}» · ${doneCount}/${stage.tasks.length}`),
@@ -240,6 +241,7 @@ export function todayView() {
   if (season) root.append(h('a.banner', { href: '#/season/' + season.id }, icon(season.id === 'nye' ? 'spark' : season.id === 'ticks' ? 'leaf' : 'snow'), season.title, h('span.chev', null, '›')));
 
   root.append(nowCard());
+  root.append(dailyCard(t));
   root.append(todayList(t, stage));
   const hint = installHint();
   if (hint) root.append(hint);

@@ -6,6 +6,7 @@ import { STAGES } from '../data/plan.js';
 import { SKILLS } from '../data/skills.js';
 import { SOCIAL, SOCIAL_RULES, SOCIAL_UNTIL_WEEK } from '../data/social.js';
 import { currentStage, taskId, socialId } from './today.js';
+import { dailyInRange, stepOf, stepBlock } from './daily.js';
 
 const skillId = (s) => 'skill:' + s.id;
 
@@ -75,6 +76,15 @@ export function stageView(id) {
     details: task.details,
     links: task.skill && SKILLS.some((s) => s.id === task.skill) ? [['Как научить: ' + SKILLS.find((s) => s.id === task.skill).title, '#/skill/' + task.skill]] : [],
   })))));
+  const daily = dailyInRange(stage.fromWeek, stage.toWeek);
+  if (daily.length) {
+    root.append(section('Каждый день в этом возрасте'));
+    root.append(h('div.list', null, daily.map((d) => h(d.skill ? 'a' : 'div', d.skill ? { href: '#/skill/' + d.skill } : null,
+      h('div.grow', null, h('div.title', null, d.title), h('div.desc', null, d.text)),
+      d.skill ? h('span.chev', null, '›') : null,
+    ))));
+    root.append(p('Эти занятия появляются в «Занятиях на сегодня» на главном экране и обнуляются каждое утро.', 'note'));
+  }
   const nav = h('div.row.between', { style: { marginTop: '16px' } },
     idx > 0 ? h('a.btn.secondary.small', { href: '#/stage/' + STAGES[idx - 1].id }, '‹ ' + STAGES[idx - 1].title) : h('span'),
     idx < STAGES.length - 1 ? h('a.btn.secondary.small', { href: '#/stage/' + STAGES[idx + 1].id }, STAGES[idx + 1].title + ' ›') : h('span'),
@@ -122,7 +132,13 @@ export function skillView(id) {
       h('ul.checklist', null, s.setup.map((it, i) => checkItem(ids[i], it.text, { details: it.details }))),
     ));
   }
-  root.append(section('Шаги'), h('div.card', null, h('ol.steps', null, s.steps.map((st) => h('li', null, rich(st))))));
+  root.append(section('Сейчас'), h('div.card.accent', null, stepBlock(s, { link: false })));
+  const steps = h('ol.steps');
+  bind(steps, (el) => {
+    const cur = stepOf(s.id);
+    el.replaceChildren(...s.steps.map((st, i) => h('li' + (i < cur ? '.past' : i === cur ? '.cur' : ''), null, rich(st))));
+  });
+  root.append(section('Шаги'), h('div.card', null, steps));
   if (s.mistakes?.length) root.append(section('Частые ошибки'), h('div.card', null, h('ul.dots.x', null, s.mistakes.map((m) => h('li', null, rich(m))))));
   if (s.doneWhen) root.append(section('Когда считать освоенным'), h('div.card.ok', null, p(s.doneWhen)));
   const btn = h('button.btn.block', { type: 'button', style: { marginTop: '8px' }, onclick: () => store.setDone(skillId(s), !store.isDone(skillId(s))) });
