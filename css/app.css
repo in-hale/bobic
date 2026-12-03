@@ -444,6 +444,12 @@ ol.steps > li.cur { font-weight: 600; }
 .meter i.hot { background: #ff6b5e; }
 .meter-mark { position: absolute; top: 0; bottom: 0; left: 33.3%; width: 2px; background: var(--muted); opacity: .6; }
 
+.sens { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.sens-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+.sens-seg { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--surface-2); }
+.sens-seg button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 650; padding: 6px 10px; border-radius: 9px; cursor: pointer; }
+.sens-seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(80, 48, 26, .2); }
+
 /* Дневник */
 .label-sum { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }

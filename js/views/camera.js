@@ -199,9 +199,19 @@ function sendPanel() {
   const meterFill = h('i');
   const soundLine = h('div.tiny.muted');
   const soundWarn = h('div');
+  const mark = h('span.meter-mark');
+  const sensBox = h('div.sens');
+  const SENS = [['high', 'Высокая', 'и тихие шорохи'], ['medium', 'Средняя', 'заметные звуки'], ['low', 'Низкая', 'только громкие']];
+  const paintSens = () => {
+    const cur = camPrefs().sens;
+    sensBox.replaceChildren(h('span.sens-label', null, 'Чувствительность'), h('div.sens-seg', null, SENS.map(([k, label, hint]) =>
+      h('button' + (k === cur ? '.on' : ''), { type: 'button', title: hint, onclick: () => { camera?.setSensitivity(k); if (!camera) saveCamPrefs({ sens: k }); paintSens(); } }, label))));
+  };
+  paintSens();
   const soundBox = h('div.card.snd-live', null,
     h('div.snd-live-top', null, icon('mic'), h('div.grow', null, h('div', { style: { fontWeight: 650 } }, 'Звуки'), soundLine)),
-    h('div.meter', null, meterFill, h('span.meter-mark')),
+    h('div.meter', null, meterFill, mark),
+    sensBox,
     soundWarn,
   );
   const paintSound = () => {
@@ -216,8 +226,10 @@ function sendPanel() {
   const meterTimer = setInterval(() => {
     if (!out.isConnected && painted) { clearInterval(meterTimer); return; }
     const lvl = camera?.state === 'on' ? camera.level : 0;
+    const rise = camera?.rise ?? 15;
     meterFill.style.width = Math.max(0, Math.min(100, (lvl / 36) * 100)) + '%';
-    meterFill.classList.toggle('hot', lvl > 12);
+    meterFill.classList.toggle('hot', lvl > rise);
+    mark.style.left = (rise / 36) * 100 + '%';
     paintSound();
   }, 200);
 
@@ -260,12 +272,35 @@ function agoText(t) {
 }
 const familyUrl = (path) => `${sync.SYNC_URL}/f/${sync.status().family}/${path}`;
 
+// Прослушивание: тихие записи усиливаем до нормальной громкости (до +30 дБ), иначе шорохи не слышно
+let actx = null;
+async function playClip(url, onEnd) {
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhone: играть и при беззвучном режиме
+  const resumed = actx.resume(); // в обработчике нажатия — иначе iPhone не даст звуку стартовать
+  const data = await (await fetch(url)).arrayBuffer();
+  await resumed;
+  const buf = await actx.decodeAudioData(data);
+  const ch = buf.getChannelData(0);
+  let peak = 0;
+  for (let i = 0; i < ch.length; i++) { const a = Math.abs(ch[i]); if (a > peak) peak = a; }
+  const gain = actx.createGain();
+  gain.gain.value = Math.min(0.9 / Math.max(peak, 1e-4), 31.6);
+  const src = actx.createBufferSource();
+  src.buffer = buf;
+  src.connect(gain).connect(actx.destination);
+  src.onended = onEnd;
+  src.start();
+  return src;
+}
+
 function diaryPanel() {
   const out = h('div', null, h('div.card.empty', null, 'Загружаю дневник…'));
-  const audio = new Audio();
-  let playing = null; // { id, btn }
-  const stopPlaying = () => { audio.pause(); if (playing) playing.btn.replaceChildren(icon('play')); playing = null; };
-  audio.addEventListener('ended', stopPlaying);
+  let playing = null; // { id, btn, src }
+  const stopPlaying = () => {
+    if (playing) { try { playing.src?.stop(); } catch { /* уже остановлена */ } playing.btn.replaceChildren(icon('play')); }
+    playing = null;
+  };
 
   async function load() {
     try {
@@ -339,8 +374,12 @@ function diaryPanel() {
     btn.addEventListener('click', () => {
       if (playing?.id === s.id) { stopPlaying(); return; }
       stopPlaying();
-      audio.src = familyUrl(`sound/${s.id}.wav`);
-      audio.play().then(() => { playing = { id: s.id, btn }; btn.replaceChildren(icon('pause')); }).catch(() => toast('Не получилось включить запись'));
+      const me = { id: s.id, btn, src: null };
+      playing = me;
+      btn.replaceChildren(icon('pause'));
+      playClip(familyUrl(`sound/${s.id}.wav`), () => { if (playing === me) stopPlaying(); })
+        .then((src) => { if (playing === me) me.src = src; else src.stop(); })
+        .catch(() => { if (playing === me) stopPlaying(); toast('Не получилось включить запись'); });
     });
     const chips = h('div.chips');
     const paintChips = () => chips.replaceChildren(...LABELS.map(([k, name]) => h('button.chip' + (s.label === k ? '.on.l-' + k : ''), {
@@ -350,7 +389,7 @@ function diaryPanel() {
     const row = h('div.snd', null,
       btn,
       h('div.grow', null,
-        h('div.snd-meta', null, h('b', null, hms(s.t)), ` · ${durText(s.dur)}`, s.over ? ` · громче фона на ${Math.round(s.over)} дБ` : ''),
+        h('div.snd-meta', null, h('b', null, hms(s.t)), ` · ${durText(s.dur)}`, s.dur > 15_000 && s.hasAudio ? ' (в записи первые 15 с)' : '', s.over ? ` · громче фона на ${Math.round(s.over)} дБ` : ''),
         s.hasAudio ? chips : h('div.tiny.muted', null, 'без записи'),
       ),
       h('button.btn.ghost.small.snd-del', {

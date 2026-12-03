@@ -12,7 +12,9 @@ const KEEP_TAIL = 5;         // после звука оставляем 0,5 с
 const CLIP = 150;            // записываем первые 15 с звука
 const LONG = 3000;           // звук дольше 5 минут — уже не событие, а новый фон
 const MIN = 2;               // короче 200 мс — щелчок, не считаем
-export const RISE = 12;      // звук начался: на 12 дБ громче фона
+// Чувствительность: на сколько дБ громче фона должен быть звук, чтобы его записать
+export const SENSITIVITY = { high: 10, medium: 15, low: 20 };
+export const RISE = SENSITIVITY.medium;
 const KEEP = 6;              // звук продолжается: громче фона хотя бы на 6 дБ
 const ABS = -62;             // в полной тишине совсем слабые звуки не считаем
 
@@ -25,8 +27,9 @@ export function dbfs(frame) {
 export class SoundEvents {
   // onSound({ t, dur, pre, peak, over, samples }) — t: начало звука (мс), dur: длительность звука,
   // pre: сколько мс тишины в начале записи, peak: пик (дБFS), over: насколько громче фона, samples: запись или null
-  constructor({ onSound, maxPer10min = 30 } = {}) {
+  constructor({ onSound, maxPer10min = 30, rise = RISE } = {}) {
     this.onSound = onSound || (() => {});
+    this.rise = rise;        // можно менять на ходу
     this.maxPer10min = maxPer10min;
     this.floor = null;     // уровень фона, дБFS
     this.level = 0;        // насколько последний кадр громче фона — для индикатора
@@ -60,7 +63,7 @@ export class SoundEvents {
     this.level = over;
     const c = this.cur;
     if (!c) {
-      if (over > RISE && db > ABS) {
+      if (over > this.rise && db > ABS) {
         this.cur = { t, frames: [...this.ring, f], pre: this.ring.length, n: 1, loud: 1, quiet: 0, peak: db, floor: this.floor, levels: [db] };
         this.ring = [];
         return;

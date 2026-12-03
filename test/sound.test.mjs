@@ -1,7 +1,7 @@
 // Автотесты датчика звуков на синтезированных звуках. Запуск: node --test test/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SoundEvents, encodeWav, resample, RATE } from '../js/sound.js';
+import { SoundEvents, encodeWav, resample, RATE, SENSITIVITY } from '../js/sound.js';
 
 // ---------- Генераторы звуков ----------
 // Детерминированный шум, чтобы тесты не «мигали»
@@ -98,10 +98,17 @@ test('пылесос 7 минут: одно событие на 5 минут, п
   near(ev[1].t, 3000 + 420000 + 10000, 300, 'скулёж после пылесоса');
 });
 
-test('в шумной комнате: на 15 дБ громче фона — звук, на 5 дБ — нет', () => {
+test('в шумной комнате: на 20 дБ громче фона — звук, на 5 дБ — нет', () => {
   const room = (s, seed) => noise(s, -40, seed);
-  assert.equal(run(cat(room(5, 1), mix(whine(1, -25), room(1, 2)), room(5, 3))).length, 1);
+  assert.equal(run(cat(room(5, 1), mix(whine(1, -20), room(1, 2)), room(5, 3))).length, 1);
   assert.equal(run(cat(room(5, 1), mix(whine(1, -35), room(1, 2)), room(5, 3))).length, 0);
+});
+
+test('чувствительность: тихий шорох (+12 дБ) слышит только «высокая»', () => {
+  const rustle = cat(noise(5, -55, 1), mix(whine(0.6, -43, 300, 500), noise(0.6, -55, 2)), noise(5, -55, 3));
+  assert.equal(run(rustle, { rise: SENSITIVITY.high }).length, 1);
+  assert.equal(run(rustle, { rise: SENSITIVITY.medium }).length, 0);
+  assert.equal(run(rustle, { rise: SENSITIVITY.low }).length, 0);
 });
 
 test('не больше 30 записей за 10 минут: остальные звуки считаются, но без записи', () => {

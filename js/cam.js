@@ -2,7 +2,7 @@
 // Видео идёт напрямую между устройствами (WebRTC) и зашифровано. Наш сервер только помогает им найти
 // друг друга, а если прямой путь закрыт (мобильная сеть), подключается ретранслятор Cloudflare.
 import { SYNC_URL, status as syncStatus } from './sync.js';
-import { SoundEvents, encodeWav, resample, RATE } from './sound.js';
+import { SoundEvents, encodeWav, resample, RATE, SENSITIVITY } from './sound.js';
 
 const STUN = [{ urls: ['stun:stun.cloudflare.com:3478'] }];
 // Обработчик звука в отдельном потоке: собирает отсчёты микрофона кусками и отдаёт их странице
@@ -26,7 +26,8 @@ const family = () => syncStatus().family;
 
 // Настройки камеры — только для этого устройства, не синхронизируются.
 export function camPrefs() {
-  try { return { device: null, on: false, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; } catch { return { device: null, on: false }; }
+  const base = { device: null, on: false, sens: 'medium' };
+  try { return { ...base, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; } catch { return base; }
 }
 export function saveCamPrefs(patch) {
   localStorage.setItem(PREFS_KEY, JSON.stringify({ ...camPrefs(), ...patch }));
@@ -114,6 +115,13 @@ export class Camera {
   }
 
   get level() { return this.detector ? this.detector.level : 0; }
+  get rise() { return SENSITIVITY[camPrefs().sens] || SENSITIVITY.medium; }
+
+  setSensitivity(sens) {
+    saveCamPrefs({ sens });
+    if (this.detector) this.detector.rise = this.rise;
+    this.emit();
+  }
   get listening() { return this.audio ? this.audio.state : 'none'; } // running | suspended | none
 
   emit() { this.onChange(this); }
@@ -177,7 +185,7 @@ export class Camera {
     const mute = ctx.createGain();
     mute.gain.value = 0;
     src.connect(tap).connect(mute).connect(ctx.destination);
-    this.detector = new SoundEvents({ onSound: (e) => this.saveSound(e) });
+    this.detector = new SoundEvents({ onSound: (e) => this.saveSound(e), rise: SENSITIVITY[camPrefs().sens] || SENSITIVITY.medium });
     tap.port.onmessage = (e) => this.detector?.push(resample(e.data, ctx.sampleRate), Date.now());
     ctx.onstatechange = () => this.emit();
     // Браузер может не дать звуку стартовать без нажатия (после перезагрузки) — запустим при первом касании
@@ -242,7 +250,8 @@ export class Camera {
     // Микрофон — из той же камеры, если он в ней есть
     const vdev = devices.find((d) => d.kind === 'videoinput' && d.deviceId === track.getSettings().deviceId);
     const mic = vdev && devices.find((d) => d.kind === 'audioinput' && d.groupId === vdev.groupId && d.deviceId !== 'default');
-    const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: true };
+    // Без автоусиления: иначе фон «плавает», а громкость записей нельзя сравнивать между собой
+    const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
     let as = null;
     try {
       as = await navigator.mediaDevices.getUserMedia({ audio: mic ? { ...audio, deviceId: { exact: mic.deviceId } } : audio });
