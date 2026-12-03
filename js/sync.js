@@ -39,6 +39,7 @@ export function units(s) {
   for (const [id, n] of Object.entries(s.steps || {})) u['step:' + id] = n;
   for (const [id, a] of Object.entries(s.appts || {})) u['appt:' + id] = a;
   for (const [id, v] of Object.entries(s.visits || {})) u['visit:' + id] = v;
+  for (const [id, a] of Object.entries(s.alone || {})) u['alone:' + id] = a;
   if (s.contacts) u.contacts = s.contacts;
   if (s.schedule) u.schedule = s.schedule;
   if (s.photo) u.photo = s.photo;
@@ -79,6 +80,7 @@ function applyUnit(s, key, v) {
     case 'step': s.steps = s.steps || {}; if (v == null) delete s.steps[id]; else s.steps[id] = v; break;
     case 'appt': s.appts = { ...(s.appts || {}) }; if (v == null) delete s.appts[id]; else s.appts[id] = v; break;
     case 'visit': s.visits = { ...(s.visits || {}) }; if (v == null) delete s.visits[id]; else s.visits[id] = v; break;
+    case 'alone': s.alone = { ...(s.alone || {}) }; if (v == null) delete s.alone[id]; else s.alone[id] = v; break;
     case 'contacts': s.contacts = v; break;
     case 'schedule': s.schedule = v; break;
     case 'photo': s.photo = v; break;

@@ -405,6 +405,15 @@ ol.steps > li.cur { font-weight: 600; }
 .weekly-normal summary { cursor: pointer; font-weight: 650; font-size: 14.5px; color: var(--accent); padding: 4px 0; }
 .weekly-normal ul { margin-top: 6px; }
 
+/* ---------- Один дома ---------- */
+.alone-goal { font-family: var(--round); font-weight: 800; font-size: 24px; margin: 0 0 4px; }
+.alone-timer { font-family: var(--round); font-weight: 800; font-size: 34px; font-variant-numeric: tabular-nums; margin: 2px 0 10px; }
+.alone-results { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.alone-cam { font-size: 13.5px; color: var(--muted); margin-top: 6px; }
+.alone-hist { margin: 10px 0 4px; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
+.alone-hist li { padding: 2px 0; }
+.alone .btn.block { margin: 8px 0 6px; }
+
 /* ---------- Камера ---------- */
 .cam-banner { display: flex; align-items: center; gap: 13px; padding: 14px 16px; margin: 0 0 12px; border-radius: var(--radius); background: var(--rose-bg); color: var(--text); transition: transform .15s; }
 .cam-banner:active { transform: scale(.985); }

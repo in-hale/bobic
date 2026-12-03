@@ -6,6 +6,7 @@ import { DOG } from '../data/dog.js';
 import { DAILY } from '../data/daily.js';
 import { SKILLS } from '../data/skills.js';
 import { SOCIAL } from '../data/social.js';
+import { alonePanel, running, target } from './alone.js';
 
 const HOME_CATS = ['sounds', 'surfaces', 'touch']; // знакомства, которые легко устроить дома
 const socialKey = (it) => 'soc:' + it.id;
@@ -150,7 +151,7 @@ function row(item, t, open) {
   const box = h('button.box', {
     type: 'button', 'aria-label': (done ? 'Снять отметку: ' : 'Отметить: ') + item.title,
     onclick: () => {
-      if (item.social) { open.add(item.id); refreshBindings(); return; } // знакомства отмечаются по одному
+      if (item.social || item.id === 'alone') { open.add(item.id); refreshBindings(); return; } // отмечаются внутри
       setCount(t, item.id, done ? 0 : n + 1);
       if (!done && navigator.vibrate) navigator.vibrate(12);
     },
@@ -160,7 +161,7 @@ function row(item, t, open) {
   const head = h('div.daily-row' + (done ? '.done' : '') + (isOpen ? '.open' : ''), null,
     box,
     h('button.daily-main', { type: 'button', onclick: toggleOpen, 'aria-expanded': isOpen ? 'true' : 'false' },
-      h('span.daily-title', null, item.title, item.social ? ` (${n}/${goal})` : ''),
+      h('span.daily-title', null, item.title, item.social ? ` (${n}/${goal})` : '', item.id === 'alone' ? (running() ? ' · идёт' : ` · ${target()} мин`) : ''),
       h('span.daily-text', null, item.text),
     ),
     dots,
@@ -173,6 +174,8 @@ function row(item, t, open) {
       h('ul.checklist', null, socialPicks(t, goal).map((it) => checkItem(socialKey(it), it.text, { details: it.tip }))),
       h('a.btn.small.ghost', { href: '#/plan/social' }, 'Все знакомства ›'),
     );
+  } else if (item.id === 'alone') {
+    body.append(alonePanel(t));
   } else if (skill) {
     body.append(stepBlock(skill));
   }

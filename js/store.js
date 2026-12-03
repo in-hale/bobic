@@ -17,6 +17,7 @@ const DEFAULTS = () => ({
   steps: {},       // шаги навыков: id навыка → номер текущего шага
   appts: {},       // записи к врачу: id события → { date, time, clinic }
   visits: {},      // что сделали у врача: id события → { date, did: [...], note }
+  alone: {},       // тренировки «Один дома»: id → { start, end, result }
 });
 
 function load() {
