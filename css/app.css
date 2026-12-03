@@ -327,8 +327,6 @@ h2.section a { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-
 @media (prefers-color-scheme: dark) { .tile .tile-badge { background: rgba(255, 255, 255, .08); } }
 .tile .tile-sub { font-size: 13px; color: var(--muted); margin-top: 2px; font-family: -apple-system, sans-serif; font-weight: 500; }
 
-.tile.wide { grid-column: span 2; flex-direction: row; align-items: center; min-height: 0; gap: 12px; padding: 12px 15px; }
-.tile.wide .chev { margin-left: auto; color: var(--muted); font-size: 24px; line-height: 1; }
 
 /* ---------- Камера ---------- */
 .cam-banner { display: flex; align-items: center; gap: 13px; padding: 14px 16px; margin: 0 0 12px; border-radius: var(--radius); background: var(--rose-bg); color: var(--text); transition: transform .15s; }

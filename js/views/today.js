@@ -165,7 +165,7 @@ function installHint() {
   )));
 }
 
-// ---------- Камера: когда она включена, карточка наверху; когда нет — плитка внизу ----------
+// ---------- Камера: карточка наверху, только когда камера включена ----------
 // Статус приходит с каждой синхронизацией (при открытии, при возвращении в приложение и раз в 30 секунд).
 function onCamera(el, paint) {
   let last;
@@ -197,12 +197,6 @@ function cameraLive() {
   ) : ''));
 }
 
-const cameraTile = () => onCamera(h('a.tile.wide.t-rose', { href: '#/camera' },
-  h('span.tile-ico', null, icon('camera')),
-  h('div.grow', null, h('span.t', null, 'Камера'), h('div.tile-sub', null, 'смотреть и дневник звуков')),
-  h('span.chev', null, '›'),
-), (el, on) => { el.hidden = on; });
-
 function tile(href, ico, title, tint, { badge, sub } = {}) {
   return h('a.tile.t-' + tint, { href },
     h('div.tile-top', null, h('span.tile-ico', null, icon(ico)), badge ? h('span.tile-badge', null, badge) : null),
@@ -212,7 +206,6 @@ function tile(href, ico, title, tint, { badge, sub } = {}) {
 
 function tiles(t, weeks) {
   const box = h('div');
-  const camTile = cameraTile();
   return bind(box, (el) => {
     const s = store.get();
     const until = D.weekDate(DOG.birth, SOCIAL_UNTIL_WEEK);
@@ -222,7 +215,6 @@ function tiles(t, weeks) {
     const careDue = CARE.filter((c) => { const st = careStatus(c, t); return st.started && st.left <= 0; }).length;
     const lastW = s.weights.at(-1);
     el.replaceChildren(h('div.grid2', null,
-      camTile,
       tile('#/schedule', 'calendar', 'Режим дня', 'lilac', { sub: 'сон, еда, туалет по часам' }),
       tile('#/plan/social', 'users', 'Социализация', 'sage', { badge: socLeft > 0 ? `${socLeft} дн` : null, sub: `${socDone} из ${socIds.length} знакомств` }),
       tile('#/health/care', 'scissors', 'Регулярный уход', 'apricot', { badge: careDue ? `пора: ${careDue}` : null, sub: 'клещи, когти, купание' }),
