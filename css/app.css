@@ -396,6 +396,15 @@ ol.steps > li.cur { font-weight: 600; }
 .due.soon { color: var(--warn); }
 .due.late { color: var(--danger); }
 
+/* ---------- Главное сейчас ---------- */
+.weekly h3 { margin-bottom: 8px; }
+.weekly-focus { margin: 0; padding: 0; list-style: none; counter-reset: f; }
+.weekly-focus li { position: relative; padding: 4px 0 4px 30px; counter-increment: f; font-size: 14.5px; line-height: 1.4; }
+.weekly-focus li::before { content: counter(f); position: absolute; left: 0; top: 4px; width: 21px; height: 21px; border-radius: 50%; background: var(--apricot-bg); color: var(--apricot-fg); font-family: var(--round); font-weight: 800; font-size: 12.5px; display: grid; place-items: center; }
+.weekly-normal { margin-top: 8px; }
+.weekly-normal summary { cursor: pointer; font-weight: 650; font-size: 14.5px; color: var(--accent); padding: 4px 0; }
+.weekly-normal ul { margin-top: 6px; }
+
 /* ---------- Камера ---------- */
 .cam-banner { display: flex; align-items: center; gap: 13px; padding: 14px 16px; margin: 0 0 12px; border-radius: var(--radius); background: var(--rose-bg); color: var(--text); transition: transform .15s; }
 .cam-banner:active { transform: scale(.985); }

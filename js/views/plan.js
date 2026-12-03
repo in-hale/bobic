@@ -7,6 +7,7 @@ import { SKILLS } from '../data/skills.js';
 import { SOCIAL, SOCIAL_RULES, SOCIAL_UNTIL_WEEK } from '../data/social.js';
 import { currentStage, taskId, socialId, leftovers } from './today.js';
 import { dailyInRange, stepOf, stepBlock } from './daily.js';
+import { weeklyCard } from './weekly.js';
 
 const skillId = (s) => 'skill:' + s.id;
 
@@ -31,6 +32,8 @@ export function stagesView() {
   const cur = currentStage(weeks);
   const root = h('div');
   root.append(pageHead('План', { sub: 'Чему учить и когда — по возрасту Бобица' }), seg('stages'));
+  const weekly = weeklyCard(t);
+  if (weekly) root.append(weekly);
   const item = (stage, { compact = false } = {}) => {
     const [from, to] = stageDates(stage);
     const ids = stage.tasks.map(taskId);

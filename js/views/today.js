@@ -16,6 +16,7 @@ import { dailyCard } from './daily.js';
 import { ritualCard } from './rituals.js';
 import { visitCard, apptOf } from './visit.js';
 import { shopUrgent, dueText } from './shop.js';
+import { weeklyCard } from './weekly.js';
 
 export function currentStage(weeks) {
   if (weeks < STAGES[0].fromWeek) return STAGES[0];
@@ -270,6 +271,9 @@ export function todayView() {
   if (visit) root.append(visit);
   root.append(dailyCard(t));
   root.append(todayList(t, stage));
+  // Справка по возрасту — после того, что нужно сделать
+  const weekly = weeklyCard(t);
+  if (weekly) root.append(weekly);
   const hint = installHint();
   if (hint) root.append(hint);
   root.append(tiles(t, weeks));
