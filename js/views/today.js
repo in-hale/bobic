@@ -15,6 +15,7 @@ import * as sync from '../sync.js';
 import { dailyCard } from './daily.js';
 import { ritualCard } from './rituals.js';
 import { visitCard, apptOf } from './visit.js';
+import { shopUrgent, dueText } from './shop.js';
 
 export function currentStage(weeks) {
   if (weeks < STAGES[0].fromWeek) return STAGES[0];
@@ -144,7 +145,22 @@ function todayList(t, stage) {
         h('span.chev.muted', { style: { fontSize: '22px' } }, '›'),
       ));
     }
-    // 3) Дела этапа: первые 3 невыполненные
+    // 3) Покупки к сроку: к событию — за неделю до него; «сразу» — только первую неделю дома. Не больше трёх
+    const firstWeek = D.diff(DOG.home, t) <= 7;
+    const shop = shopUrgent();
+    const buy = [
+      ...shop.filter(({ it, due }) => it.by !== 'now' && D.diff(t, due.date) <= 7),
+      ...(firstWeek ? shop.filter(({ it }) => it.by === 'now') : []),
+    ].slice(0, 3);
+    for (const { it, due } of buy) {
+      const d = dueText(due, t);
+      rows.push(h('a.todo-row', { href: '#/shopping' },
+        h('span.ico.t-sage', null, icon('cart')),
+        h('div.grow', null, h('div', { style: { fontWeight: 600 } }, 'Купить: ' + it.text.split(' — ')[0].toLowerCase()), h('div.tiny.muted', null, d.text)),
+        h('span.chev.muted', { style: { fontSize: '22px' } }, '›'),
+      ));
+    }
+    // 4) Дела этапа: первые 3 невыполненные
     const pend = stage.tasks.filter((x) => !store.isDone(taskId(x)));
     pend.slice(0, 3).forEach((task) => rows.push(checkItem(taskId(task), task.text)));
     const doneCount = stage.tasks.length - pend.length;

@@ -7,6 +7,7 @@ import { contacts as contactsList, telHref } from '../contacts.js';
 import { SKILLS } from '../data/skills.js';
 import { notFound } from './plan.js';
 import * as sync from '../sync.js';
+import { shopKey, shopUrgent, dueText } from './shop.js';
 
 const GROUP_ORDER = ['Еда и здоровье', 'Туалет', 'Поведение', 'Сон и тревога'];
 const GROUP_ICON = { 'Еда и здоровье': ['food', 't-rose'], 'Туалет': ['leaf', 't-sage'], 'Поведение': ['paw', 't-apricot'], 'Сон и тревога': ['star', 't-lilac'] };
@@ -190,7 +191,22 @@ export function shoppingView() {
   const root = h('div');
   const ids = SHOPPING.map((s) => 'shop:' + s.id);
   root.append(pageHead('Что купить', { back: '#/ref', sub: 'Отмечайте, что уже есть' }));
-  root.append(h('div.card', null, liveProgress(ids), h('ul.checklist', null, SHOPPING.map((s) => checkItem('shop:' + s.id, s.text, { details: s.note })))));
+  // Сверху — то, что нужно к сроку (переноска к врачу, шлейка к прогулкам…)
+  const urgent = h('div');
+  bind(urgent, (el) => {
+    const list = shopUrgent();
+    el.replaceChildren(...(list.length ? [
+      section('Нужно к сроку'),
+      h('div.card', null, h('ul.checklist', null, list.map(({ it, due }) => {
+        const d = dueText(due);
+        const li = checkItem(shopKey(it), it.text, { details: it.note });
+        li.querySelector('.body').prepend(h('div.due' + (d.late ? '.late' : d.soon ? '.soon' : ''), null, d.text));
+        return li;
+      }))),
+    ] : []));
+  });
+  root.append(urgent, section('Весь список'));
+  root.append(h('div.card', null, liveProgress(ids), h('ul.checklist', null, SHOPPING.map((s) => checkItem(shopKey(s), s.text, { details: s.note })))));
   return root;
 }
 
