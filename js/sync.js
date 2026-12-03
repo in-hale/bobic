@@ -17,6 +17,7 @@ function loadMeta() {
   }
 }
 let meta = loadMeta();
+let camera = false; // включена ли камера семьи — по последнему ответу сервера (не сохраняем: устаревает)
 let pending = new Set(meta.pending);
 const saveMeta = () => {
   meta.pending = [...pending];
@@ -119,10 +120,12 @@ export function syncNow() {
         remoteListeners.forEach((fn) => fn(incoming.length));
       }
       meta.rev = data.rev;
+      camera = Boolean(data.camera);
       meta.last = Date.now();
       meta.error = null;
     } catch (e) {
       meta.error = navigator.onLine === false ? 'нет интернета' : e.message;
+      camera = false;
     } finally {
       saveMeta();
       inflight = null;
@@ -169,6 +172,7 @@ export async function joinFamily(code) {
 
 export function leaveFamily() {
   meta = { family: null, rev: 0, ts: {}, pending: [], last: null, error: null };
+  camera = false;
   pending = new Set();
   saveMeta();
 }
@@ -179,7 +183,7 @@ export function inviteLink() {
 }
 
 export function status() {
-  return { family: meta.family, last: meta.last, error: meta.error, pending: pending.size };
+  return { family: meta.family, last: meta.last, error: meta.error, pending: pending.size, camera };
 }
 export const onStatus = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 

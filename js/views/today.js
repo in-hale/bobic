@@ -11,6 +11,7 @@ import { upcoming } from './health.js';
 import { nowCard } from './schedule.js';
 import { careStatus, markCare } from './care.js';
 import { openVetCount } from './vet.js';
+import * as sync from '../sync.js';
 
 export function currentStage(weeks) {
   if (weeks < STAGES[0].fromWeek) return STAGES[0];
@@ -164,6 +165,30 @@ function installHint() {
   )));
 }
 
+// ---------- Камера: когда она включена, карточка наверху; когда нет — плитка внизу ----------
+// Статус приходит с каждой синхронизацией (при открытии, при возвращении в приложение и раз в 30 секунд).
+function onCamera(el, paint) {
+  let last;
+  const run = () => { const on = Boolean(sync.status().camera); if (on !== last) { last = on; paint(el, on); } };
+  run();
+  const off = sync.onStatus(() => { if (!el.isConnected) { off(); return; } run(); });
+  return el;
+}
+
+function cameraLive() {
+  return onCamera(h('div'), (el, on) => el.replaceChildren(on ? h('a.cam-banner', { href: '#/camera' },
+    h('span.cam-dot'),
+    h('div.grow', null, h('div.t', null, 'Камера включена'), h('div.d', null, 'Посмотреть, как он там')),
+    h('span.chev', null, '›'),
+  ) : ''));
+}
+
+const cameraTile = () => onCamera(h('a.tile.wide.t-rose', { href: '#/camera' },
+  h('span.tile-ico', null, icon('camera')),
+  h('div.grow', null, h('span.t', null, 'Камера'), h('div.tile-sub', null, 'посмотреть, как он там')),
+  h('span.chev', null, '›'),
+), (el, on) => { el.hidden = on; });
+
 function tile(href, ico, title, tint, { badge, sub } = {}) {
   return h('a.tile.t-' + tint, { href },
     h('div.tile-top', null, h('span.tile-ico', null, icon(ico)), badge ? h('span.tile-badge', null, badge) : null),
@@ -173,6 +198,7 @@ function tile(href, ico, title, tint, { badge, sub } = {}) {
 
 function tiles(t, weeks) {
   const box = h('div');
+  const camTile = cameraTile();
   return bind(box, (el) => {
     const s = store.get();
     const until = D.weekDate(DOG.birth, SOCIAL_UNTIL_WEEK);
@@ -182,11 +208,7 @@ function tiles(t, weeks) {
     const careDue = CARE.filter((c) => { const st = careStatus(c, t); return st.started && st.left <= 0; }).length;
     const lastW = s.weights.at(-1);
     el.replaceChildren(h('div.grid2', null,
-      h('a.tile.wide.t-rose', { href: '#/camera' },
-        h('span.tile-ico', null, icon('camera')),
-        h('div.grow', null, h('span.t', null, 'Камера'), h('div.tile-sub', null, 'посмотреть, как он там')),
-        h('span.chev', null, '›'),
-      ),
+      camTile,
       tile('#/schedule', 'calendar', 'Режим дня', 'lilac', { sub: 'сон, еда, туалет по часам' }),
       tile('#/plan/social', 'users', 'Социализация', 'sage', { badge: socLeft > 0 ? `${socLeft} дн` : null, sub: `${socDone} из ${socIds.length} знакомств` }),
       tile('#/health/care', 'scissors', 'Регулярный уход', 'apricot', { badge: careDue ? `пора: ${careDue}` : null, sub: 'клещи, когти, купание' }),
@@ -206,6 +228,7 @@ export function todayView() {
 
   root.append(h('div.top-row', null, h('div.dateline', null, `${weekday}, ${D.fmt(t)}`), sosPill()));
   root.append(hero(t));
+  root.append(cameraLive());
 
   const season = SEASONAL.filter((s) => seasonActive(s, t))[0];
   if (season) root.append(h('a.banner', { href: '#/season/' + season.id }, icon(season.id === 'nye' ? 'spark' : season.id === 'ticks' ? 'leaf' : 'snow'), season.title, h('span.chev', null, '›')));

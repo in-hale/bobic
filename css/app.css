@@ -331,6 +331,12 @@ h2.section a { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-
 .tile.wide .chev { margin-left: auto; color: var(--muted); font-size: 24px; line-height: 1; }
 
 /* ---------- Камера ---------- */
+.cam-banner { display: flex; align-items: center; gap: 13px; padding: 14px 16px; margin: 0 0 12px; border-radius: var(--radius); background: var(--rose-bg); color: var(--text); transition: transform .15s; }
+.cam-banner:active { transform: scale(.985); }
+.cam-banner .t { font-family: var(--round); font-weight: 750; font-size: 16.5px; }
+.cam-banner .d { font-size: 13.5px; color: var(--muted); }
+.cam-banner .chev { margin-left: auto; color: var(--muted); font-size: 24px; line-height: 1; }
+.cam-dot { flex: none; width: 12px; height: 12px; margin: 0 2px 0 4px; border-radius: 50%; background: #ff4d42; box-shadow: 0 0 0 5px rgba(255, 77, 66, .18); animation: cam-blink 1.6s infinite; }
 .cam-box { position: relative; aspect-ratio: 16 / 9; margin: 0 0 12px; border-radius: var(--radius); overflow: hidden; background: #16110e; }
 .cam-box video { display: block; width: 100%; height: 100%; object-fit: contain; background: #16110e; }
 .cam-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; color: #f3e8df; font-weight: 600; font-size: 15px; }

@@ -54,7 +54,8 @@ export class Family extends DurableObject {
     for (const row of this.sql.exec('SELECT k, v, t FROM units WHERE rev > ?', Number(since) || 0)) {
       out[row.k] = { v: row.v === null ? null : JSON.parse(row.v), t: row.t };
     }
-    return { rev, units: out };
+    // camera — включена ли сейчас камера семьи: телефоны поднимают её наверх главного экрана
+    return { rev, units: out, camera: this.ctx.getWebSockets('camera').length > 0 };
   }
 
   // ---------- Камера: WebSocket ----------
