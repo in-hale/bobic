@@ -1,4 +1,5 @@
-import { h, p, rich, icon, pageHead } from '../ui.js';
+import { h, p, rich, icon, pageHead, toast } from '../ui.js';
+import * as D from '../dates.js';
 import * as sync from '../sync.js';
 import { Camera, Viewer, camPrefs, saveCamPrefs, videoInputs, cameraSupported } from '../cam.js';
 
@@ -9,10 +10,11 @@ let soundOn = false;
 
 const path = () => location.hash.replace(/^#/, '').split('?')[0];
 
-// Ушли с экрана — перестаём смотреть. Камера тоже выключается: чтобы никогда не снимала незаметно.
+// Ушли с экрана — перестаём смотреть. Ушли из раздела «Камера» совсем — камера тоже выключается,
+// чтобы никогда не снимала незаметно. Заглянуть в дневник на том же ноутбуке можно, камера не выключится.
 window.addEventListener('hashchange', () => {
   if (path() !== '/camera' && viewer) { viewer.stop(); viewer = null; }
-  if (path() !== '/camera/send' && camera) { camera.stop(); camera = null; }
+  if (!path().startsWith('/camera') && camera) { camera.stop(); camera = null; }
 });
 // Свернули приложение на телефоне — через 15 секунд трансляция для него встаёт на паузу,
 // вернулись — снова подключаемся. Короткие переключения видео не прерывают.
@@ -25,7 +27,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function seg(active) {
-  const tabs = [['#/camera', 'Смотреть', 'watch'], ['#/camera/send', 'Снимать', 'send']];
+  const tabs = [['#/camera', 'Смотреть', 'watch'], ['#/camera/diary', 'Дневник', 'diary'], ['#/camera/send', 'Снимать', 'send']];
   return h('nav.seg', null, tabs.map(([href, label, key]) => h('a' + (key === active ? '.on' : ''), { href }, label)));
 }
 
@@ -37,17 +39,17 @@ function needFamily() {
   );
 }
 
-export function cameraView(mode) {
-  const send = mode === 'send';
+export function cameraView(mode = 'watch') {
   const root = h('div');
   root.append(pageHead('Камера', { back: '#/today' }));
-  root.append(seg(send ? 'send' : 'watch'));
+  root.append(seg(mode));
+  if (!sync.status().family) { root.append(needFamily()); return root; }
+  if (mode === 'diary') { root.append(diaryPanel()); return root; }
   if (!cameraSupported()) {
     root.append(h('div.card.warn', null, p('Этот браузер не умеет работать с видео. Откройте приложение в свежем Safari или Chrome.', 'small')));
     return root;
   }
-  if (!sync.status().family) { root.append(needFamily()); return root; }
-  root.append(send ? sendPanel() : watchPanel());
+  root.append(mode === 'send' ? sendPanel() : watchPanel());
   return root;
 }
 
@@ -106,7 +108,7 @@ function watchPanel() {
     box,
     actions,
     offHelp,
-    p('Видео идёт напрямую с камеры на телефон, зашифровано и нигде не записывается. В мобильной сети уходит примерно 5 МБ в минуту. Свернули приложение или ушли с этого экрана — трансляция для вас остановится.', 'note'),
+    p('Видео идёт напрямую с камеры на телефон, зашифровано и не записывается. Звуки, пока камера включена, сохраняются короткими записями в «Дневник». В мобильной сети видео — примерно 5 МБ в минуту. Свернули приложение или ушли с этого экрана — трансляция для вас остановится.', 'note'),
   );
 }
 
@@ -145,7 +147,7 @@ function sendPanel() {
     h('ul.dots.small', null,
       h('li', null, rich('Ноутбук — **на зарядке**, крышка **открыта**. Яркость экрана можно убавить до минимума.')),
       h('li', null, rich('Эта вкладка открыта и на переднем плане — тогда приложение не даёт ноутбуку уснуть.')),
-      h('li', null, rich('Направьте камеру на манеж и лежанку. Микрофон тоже работает — слышно, если он скулит.')),
+      h('li', null, rich('Направьте камеру на манеж и лежанку. Микрофон тоже работает: каждый заметный звук сохраняется в «Дневник».')),
       h('li', null, rich('Камера может быть только одна: если включить её на другом устройстве, здесь она выключится.')),
     ),
   );
@@ -167,6 +169,7 @@ function sendPanel() {
       out.replaceChildren(
         h('div.cam-box.on', null, preview, h('span.cam-live', null, 'В эфире')),
         status,
+        soundBox,
         deviceField,
         h('button.btn.block.secondary', { type: 'button', onclick: () => { camera.stop(); } }, icon('stop'), 'Выключить камеру'),
         tips,
@@ -179,12 +182,12 @@ function sendPanel() {
       return;
     }
     out.replaceChildren(
-      st === 'replaced' ? h('div.card.warn', null, p('Камеру включили на другом устройстве, поэтому здесь она выключилась.', 'small')) : null,
-      st === 'error' ? h('div.card.danger', null, p(errorText(camera.error), 'small')) : null,
+      st === 'replaced' ? h('div.card.warn', null, p('Камеру включили на другом устройстве, поэтому здесь она выключилась.', 'small')) : '',
+      st === 'error' ? h('div.card.danger', null, p(errorText(camera.error), 'small')) : '',
       st === 'off' || st === 'replaced' || st === 'error' ? h('div.card', null,
         h('h3', null, 'Это устройство — камера'),
-        p('Включите здесь камеру, и на телефонах семьи в «Камера» → «Смотреть» появится видео со звуком. Видео идёт напрямую на ваши телефоны, зашифровано и нигде не записывается.', 'small'),
-      ) : null,
+        p('Включите здесь камеру, и на телефонах семьи в «Камера» → «Смотреть» появится видео со звуком. Видео идёт напрямую на ваши телефоны и не записывается. Звуки громче фона сохраняются короткими записями в «Дневник» — их можно послушать и отметить, что это было.', 'small'),
+      ) : '',
       deviceField,
       h('button.btn.block', { type: 'button', onclick: start }, icon('camera'), st === 'replaced' ? 'Включить здесь' : 'Включить камеру'),
       tips,
@@ -192,13 +195,194 @@ function sendPanel() {
     fillDevices();
   }
 
+  // Звук: индикатор громкости и сколько звуков уже сохранено
+  const meterFill = h('i');
+  const soundLine = h('div.tiny.muted');
+  const soundWarn = h('div');
+  const soundBox = h('div.card.snd-live', null,
+    h('div.snd-live-top', null, icon('mic'), h('div.grow', null, h('div', { style: { fontWeight: 650 } }, 'Звуки'), soundLine)),
+    h('div.meter', null, meterFill, h('span.meter-mark')),
+    soundWarn,
+  );
+  const paintSound = () => {
+    if (!camera || camera.state !== 'on') return;
+    const n = camera.sounds;
+    const last = camera.lastSound ? ` · последний ${agoText(camera.lastSound)}` : '';
+    soundLine.textContent = camera.listening === 'none' ? 'Микрофон не найден — звуки не записываются' : n ? `Сохранено ${D.pl(n, 'звук', 'звука', 'звуков')}${last}` : 'Пока тихо. Полоска — громкость; звук громче отметки сохранится';
+    soundWarn.replaceChildren(camera.listening === 'suspended'
+      ? h('button.btn.small.block', { type: 'button', style: { marginTop: '10px' }, onclick: () => camera.audio?.resume() }, 'Включить запись звуков')
+      : '');
+  };
+  const meterTimer = setInterval(() => {
+    if (!out.isConnected && painted) { clearInterval(meterTimer); return; }
+    const lvl = camera?.state === 'on' ? camera.level : 0;
+    meterFill.style.width = Math.max(0, Math.min(100, (lvl / 36) * 100)) + '%';
+    meterFill.classList.toggle('hot', lvl > 12);
+    paintSound();
+  }, 200);
+
   function bindCamera() {
-    camera.onChange = () => { if (out.isConnected || !painted) paint(); };
+    camera.onChange = () => { if (out.isConnected || !painted) { paint(); paintSound(); } };
   }
 
   if (camera) bindCamera();
   // Камера работала до перезагрузки страницы (например, вышло обновление) — включаем снова сама
   else if (camPrefs().on) start();
   paint();
+  return out;
+}
+
+// ---------- Дневник ----------
+const LABELS = [['whine', 'Скулит'], ['bark', 'Лает'], ['howl', 'Воет'], ['play', 'Возится'], ['other', 'Не он']];
+const LABEL_NAME = Object.fromEntries(LABELS);
+const hm = (t) => new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+const hms = (t) => new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+function dayText(t) {
+  const d = new Date(t), today = new Date();
+  const y = new Date(); y.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return 'Сегодня';
+  if (d.toDateString() === y.toDateString()) return 'Вчера';
+  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+}
+function durText(ms) {
+  if (ms < 10_000) return `${(Math.max(100, ms) / 1000).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} с`;
+  const s = Math.round(ms / 1000);
+  if (s < 60) return `${s} с`;
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} мин`;
+  return `${Math.floor(m / 60)} ч${m % 60 ? ` ${m % 60} мин` : ''}`;
+}
+function agoText(t) {
+  const s = Math.round((Date.now() - t) / 1000);
+  if (s < 60) return 'только что';
+  if (s < 3600) return `${Math.round(s / 60)} мин назад`;
+  return 'в ' + hm(t);
+}
+const familyUrl = (path) => `${sync.SYNC_URL}/f/${sync.status().family}/${path}`;
+
+function diaryPanel() {
+  const out = h('div', null, h('div.card.empty', null, 'Загружаю дневник…'));
+  const audio = new Audio();
+  let playing = null; // { id, btn }
+  const stopPlaying = () => { audio.pause(); if (playing) playing.btn.replaceChildren(icon('play')); playing = null; };
+  audio.addEventListener('ended', stopPlaying);
+
+  async function load() {
+    try {
+      const r = await fetch(familyUrl('diary?days=14'), { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      render(await r.json());
+    } catch {
+      out.replaceChildren(h('div.card.warn', null,
+        p('Не получилось загрузить дневник. Проверьте интернет.', 'small'),
+        h('button.btn.small.secondary', { type: 'button', onclick: load }, 'Ещё раз'),
+      ));
+    }
+  }
+
+  let live = false;
+  function render(data) {
+    stopPlaying();
+    const now = Date.now();
+    live = Boolean(data.camera);
+    const sessions = data.sessions.map((x) => ({ ...x, live: x.ended === null && data.camera, sounds: [] }))
+      .map((x) => ({ ...x, end: x.ended ?? (x.live ? now : x.last) }));
+    const loose = [];
+    for (const snd of data.sounds) {
+      const ses = sessions.find((x) => snd.t >= x.start - 2000 && snd.t <= x.end + 60_000);
+      (ses ? ses.sounds : loose).push(snd);
+    }
+    out.replaceChildren(
+      summary(data),
+      ...sessions.map((x, i) => sessionCard(x, i === 0)),
+      loose.length ? sessionCard({ start: loose.at(-1).t, end: loose[0].t, sounds: loose, loose: true }, !sessions.length) : '',
+      !sessions.length && !loose.length ? h('div.card.empty', null, 'Пока пусто. Когда камера на ноутбуке включена, сюда попадает каждый заметный звук.') : '',
+      p('Неразмеченные записи хранятся 30 дней, размеченные — пока вы их не удалите. Записи лежат на вашем сервере Cloudflare, слышат их только устройства семьи.', 'note'),
+    );
+  }
+
+  function summary(data) {
+    const n = Object.fromEntries(data.labels.map((l) => [l.label, l.n]));
+    const unlabeled = data.sounds.filter((x) => !x.label && x.hasAudio).length;
+    return h('div.card', null,
+      h('h3', null, 'Что это было?'),
+      p('Послушайте звуки и отметьте, что это. Когда наберётся примерно по 30 примеров каждого вида, научим приложение различать их само.', 'small'),
+      h('div.label-sum', null, LABELS.map(([k, name]) => h('span.chip.static.l-' + k, null, `${name} ${n[k] || 0}`))),
+      unlabeled ? p(`Ещё не размечено: ${unlabeled}`, 'tiny muted') : '',
+    );
+  }
+
+  function sessionCard(x, open) {
+    const total = x.sounds.reduce((a, s) => a + s.dur, 0);
+    const span = Math.max(1, x.end - x.start);
+    const title = x.loose ? 'Вне сеансов' : `${dayText(x.start)}, ${hm(x.start)} – ${x.live ? 'сейчас' : hm(x.end)}`;
+    const stats = x.sounds.length ? `${D.pl(x.sounds.length, 'звук', 'звука', 'звуков')} · всего ${durText(total)}` : 'тихо — ни одного звука';
+    const bar = h('div.tl-bar', null, x.sounds.map((s) => h('span.tl-mark' + (s.label ? '.l-' + s.label : ''), {
+      style: { left: ((s.t - x.start) / span) * 100 + '%', width: `max(3px, ${(s.dur / span) * 100}%)` },
+    })));
+    const card = h('div.card.ses', null,
+      h('div.ses-head', null,
+        h('div.grow', null, h('div.ses-title', null, title), h('div.tiny.muted', null, (x.loose ? '' : durText(span) + ' · ') + stats)),
+        x.live ? h('span.ses-live', null, 'идёт') : null,
+      ),
+      x.loose ? null : bar,
+    );
+    if (x.sounds.length) {
+      const list = h('details', { open: open || null }, h('summary', null, `Звуки (${x.sounds.length})`), x.sounds.map(soundRow));
+      card.append(list);
+    }
+    return card;
+  }
+
+  function soundRow(s) {
+    const btn = h('button.snd-play', { type: 'button', disabled: !s.hasAudio, title: s.hasAudio ? 'Послушать' : 'Без записи: звуков было слишком много подряд' }, icon('play'));
+    btn.addEventListener('click', () => {
+      if (playing?.id === s.id) { stopPlaying(); return; }
+      stopPlaying();
+      audio.src = familyUrl(`sound/${s.id}.wav`);
+      audio.play().then(() => { playing = { id: s.id, btn }; btn.replaceChildren(icon('pause')); }).catch(() => toast('Не получилось включить запись'));
+    });
+    const chips = h('div.chips');
+    const paintChips = () => chips.replaceChildren(...LABELS.map(([k, name]) => h('button.chip' + (s.label === k ? '.on.l-' + k : ''), {
+      type: 'button', onclick: () => setLabel(s, s.label === k ? null : k, paintChips),
+    }, name)));
+    paintChips();
+    const row = h('div.snd', null,
+      btn,
+      h('div.grow', null,
+        h('div.snd-meta', null, h('b', null, hms(s.t)), ` · ${durText(s.dur)}`, s.over ? ` · громче фона на ${Math.round(s.over)} дБ` : ''),
+        s.hasAudio ? chips : h('div.tiny.muted', null, 'без записи'),
+      ),
+      h('button.btn.ghost.small.snd-del', {
+        type: 'button', 'aria-label': 'Удалить запись',
+        onclick: async () => {
+          if (!confirm('Удалить эту запись?')) return;
+          try { await fetch(familyUrl(`sound/${s.id}`), { method: 'DELETE' }); row.remove(); } catch { toast('Не получилось удалить'); }
+        },
+      }, icon('trash')),
+    );
+    return row;
+  }
+
+  async function setLabel(s, label, repaint) {
+    const prev = s.label;
+    s.label = label;
+    repaint();
+    try {
+      const r = await fetch(familyUrl(`sound/${s.id}/label`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ label }) });
+      if (!r.ok) throw new Error();
+    } catch {
+      s.label = prev;
+      repaint();
+      toast('Не сохранилось — проверьте интернет');
+    }
+  }
+
+  // Обновляем, когда возвращаются в приложение, и раз в минуту, пока идёт сеанс
+  const refresh = () => { if (!out.isConnected) { document.removeEventListener('visibilitychange', onVis); clearInterval(timer); return; } if (!playing) load(); };
+  const onVis = () => { if (document.visibilityState === 'visible') refresh(); };
+  document.addEventListener('visibilitychange', onVis);
+  const timer = setInterval(() => { if (live && document.visibilityState === 'visible') refresh(); }, 60_000);
+  load();
   return out;
 }

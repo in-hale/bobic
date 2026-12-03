@@ -351,6 +351,42 @@ h2.section a { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-
 .cam-actions { display: flex; gap: 8px; margin: 0 0 12px; }
 .cam-actions .btn { flex: 1; }
 .cam-status { display: flex; align-items: center; gap: 2px; margin: 0 0 14px 4px; font-size: 14.5px; font-weight: 600; }
+
+.snd-live { padding: 14px 16px; }
+.snd-live-top { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+.snd-live-top svg { width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
+.meter { position: relative; height: 10px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.meter i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 99px; background: var(--sage-fg); transition: width .18s linear; }
+.meter i.hot { background: #ff6b5e; }
+.meter-mark { position: absolute; top: 0; bottom: 0; left: 33.3%; width: 2px; background: var(--muted); opacity: .6; }
+
+/* Дневник */
+.label-sum { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.chip { padding: 5px 11px; border-radius: 99px; border: 1.5px solid var(--line, rgba(128, 100, 80, .25)); background: none; color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.chip.static { cursor: default; border-color: transparent; background: var(--surface-2); }
+.chip.on { color: #fff; border-color: transparent; }
+.chip.on.l-whine, .tl-mark.l-whine { background: #e0705f; }
+.chip.on.l-bark, .tl-mark.l-bark { background: #d99a2b; }
+.chip.on.l-howl, .tl-mark.l-howl { background: #9b6fd0; }
+.chip.on.l-play, .tl-mark.l-play { background: #4f9d74; }
+.chip.on.l-other, .tl-mark.l-other { background: #8a8580; }
+.chip.static.l-whine { color: #c4513f; } .chip.static.l-bark { color: #b07a12; } .chip.static.l-howl { color: #7d52b5; } .chip.static.l-play { color: #3b8460; }
+.ses-head { display: flex; align-items: flex-start; gap: 10px; }
+.ses-title { font-family: var(--round); font-weight: 750; font-size: 16.5px; }
+.ses-live { flex: none; padding: 3px 10px; border-radius: 99px; background: var(--rose-bg); color: var(--rose-fg); font-size: 12.5px; font-weight: 700; }
+.tl-bar { position: relative; height: 14px; margin: 12px 0 4px; border-radius: 7px; background: var(--surface-2); overflow: hidden; }
+.tl-mark { position: absolute; top: 0; bottom: 0; background: var(--accent); opacity: .9; }
+.ses details { margin-top: 10px; }
+.ses summary { cursor: pointer; font-weight: 650; color: var(--accent); padding: 4px 0; }
+.snd { display: flex; align-items: flex-start; gap: 10px; padding: 11px 0; border-top: 1px solid var(--line, rgba(128, 100, 80, .15)); }
+.snd:first-of-type { border-top: 0; }
+.snd-play { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.snd-play:disabled { background: var(--surface-2); color: var(--muted); cursor: default; }
+.snd-play svg { width: 16px; height: 16px; fill: currentColor; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.snd-meta { font-size: 14px; color: var(--muted); }
+.snd-meta b { color: var(--text); font-weight: 650; }
+.snd-del { flex: none; min-height: 32px; margin-top: 2px; color: var(--muted); }
 .sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 6px; vertical-align: 1px; }
 .sync-dot.err { background: var(--danger); }
 .sync-dot.wait { background: var(--warn); }

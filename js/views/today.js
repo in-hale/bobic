@@ -169,23 +169,37 @@ function installHint() {
 // Статус приходит с каждой синхронизацией (при открытии, при возвращении в приложение и раз в 30 секунд).
 function onCamera(el, paint) {
   let last;
-  const run = () => { const on = Boolean(sync.status().camera); if (on !== last) { last = on; paint(el, on); } };
+  const run = () => {
+    const st = sync.status();
+    const key = [st.camera, st.camStart, st.camSounds].join();
+    if (key !== last) { last = key; paint(el, Boolean(st.camera), st); }
+  };
   run();
   const off = sync.onStatus(() => { if (!el.isConnected) { off(); return; } run(); });
   return el;
 }
 
+function camLine(st) {
+  const parts = [];
+  if (st.camStart) {
+    const m = Math.round((Date.now() - st.camStart) / 60000);
+    parts.push(m < 1 ? 'только что' : m < 60 ? `${m} мин` : `${Math.floor(m / 60)} ч${m % 60 ? ` ${m % 60} мин` : ''}`);
+  }
+  parts.push(st.camSounds ? D.pl(st.camSounds, 'звук', 'звука', 'звуков') : 'тихо');
+  return parts.join(' · ');
+}
+
 function cameraLive() {
-  return onCamera(h('div'), (el, on) => el.replaceChildren(on ? h('a.cam-banner', { href: '#/camera' },
+  return onCamera(h('div'), (el, on, st) => el.replaceChildren(on ? h('a.cam-banner', { href: '#/camera' },
     h('span.cam-dot'),
-    h('div.grow', null, h('div.t', null, 'Камера включена'), h('div.d', null, 'Посмотреть, как он там')),
+    h('div.grow', null, h('div.t', null, 'Камера включена'), h('div.d', null, camLine(st))),
     h('span.chev', null, '›'),
   ) : ''));
 }
 
 const cameraTile = () => onCamera(h('a.tile.wide.t-rose', { href: '#/camera' },
   h('span.tile-ico', null, icon('camera')),
-  h('div.grow', null, h('span.t', null, 'Камера'), h('div.tile-sub', null, 'посмотреть, как он там')),
+  h('div.grow', null, h('span.t', null, 'Камера'), h('div.tile-sub', null, 'смотреть и дневник звуков')),
   h('span.chev', null, '›'),
 ), (el, on) => { el.hidden = on; });
 

@@ -13,7 +13,7 @@ import { startAutoSync, onRemoteChange } from './sync.js';
 const routes = [
   [/^\/today$/, todayView, 'today'],
   [/^\/schedule$/, scheduleView, 'today'],
-  [/^\/camera(?:\/(send))?$/, cameraView, 'today'],
+  [/^\/camera(?:\/(send|diary))?$/, cameraView, 'today'],
   [/^\/vet$/, vetView, 'health'],
   [/^\/plan$/, stagesView, 'plan'],
   [/^\/plan\/skills$/, skillsView, 'plan'],

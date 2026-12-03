@@ -2,8 +2,22 @@
 // Видео идёт напрямую между устройствами (WebRTC) и зашифровано. Наш сервер только помогает им найти
 // друг друга, а если прямой путь закрыт (мобильная сеть), подключается ретранслятор Cloudflare.
 import { SYNC_URL, status as syncStatus } from './sync.js';
+import { SoundEvents, encodeWav, resample, RATE } from './sound.js';
 
 const STUN = [{ urls: ['stun:stun.cloudflare.com:3478'] }];
+// Обработчик звука в отдельном потоке: собирает отсчёты микрофона кусками и отдаёт их странице
+const TAP = `class Tap extends AudioWorkletProcessor {
+  constructor() { super(); this.buf = new Float32Array(2048); this.n = 0; }
+  process(inputs) {
+    const ch = inputs[0] && inputs[0][0];
+    if (ch) for (let i = 0; i < ch.length; i++) {
+      this.buf[this.n++] = ch[i];
+      if (this.n === this.buf.length) { this.port.postMessage(this.buf); this.buf = new Float32Array(2048); this.n = 0; }
+    }
+    return true;
+  }
+}
+registerProcessor('bobic-tap', Tap);`;
 const VIDEO_BITRATE = 700_000; // ≈ 5 МБ в минуту
 const PREFS_KEY = 'bobic.cam';
 
@@ -90,7 +104,17 @@ export class Camera {
     this.link = false;
     this.wake = null;
     this.onVisible = () => { if (document.visibilityState === 'visible' && this.state === 'on') this.lock(); };
+    // Звуки
+    this.audio = null;     // AudioContext
+    this.detector = null;
+    this.sounds = 0;       // сколько звуков за этот запуск
+    this.lastSound = null; // когда был последний
+    this.uploads = [];     // записи, которые ещё не дошли до сервера
+    this.uploading = false;
   }
+
+  get level() { return this.detector ? this.detector.level : 0; }
+  get listening() { return this.audio ? this.audio.state : 'none'; } // running | suspended | none
 
   emit() { this.onChange(this); }
   get watching() { return [...this.peers.values()].filter((pc) => pc.connectionState === 'connected').length; }
@@ -125,7 +149,72 @@ export class Camera {
     });
     this.lock();
     document.addEventListener('visibilitychange', this.onVisible);
+    this.alive = setInterval(() => this.sig?.send({ type: 'alive' }), 60_000);
+    this.listen().catch((e) => console.warn('звуки:', e));
     this.emit();
+  }
+
+  // ---------- Звуки: слушаем микрофон, каждый заметный звук — короткая запись в дневник ----------
+  async listen() {
+    const track = this.stream?.getAudioTracks()[0];
+    if (!track) return;
+    // Просим сразу 16 кГц; если браузер не умеет подключать к такому микрофон — берём обычную частоту и пересчитываем
+    let ctx, src;
+    try {
+      ctx = new AudioContext({ sampleRate: RATE });
+      src = ctx.createMediaStreamSource(new MediaStream([track]));
+    } catch {
+      ctx?.close().catch(() => {});
+      ctx = new AudioContext();
+      src = ctx.createMediaStreamSource(new MediaStream([track]));
+    }
+    this.audio = ctx;
+    const url = URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' }));
+    await ctx.audioWorklet.addModule(url);
+    URL.revokeObjectURL(url);
+    if (this.audio !== ctx) { ctx.close().catch(() => {}); return; } // камеру успели выключить
+    const tap = new AudioWorkletNode(ctx, 'bobic-tap');
+    const mute = ctx.createGain();
+    mute.gain.value = 0;
+    src.connect(tap).connect(mute).connect(ctx.destination);
+    this.detector = new SoundEvents({ onSound: (e) => this.saveSound(e) });
+    tap.port.onmessage = (e) => this.detector?.push(resample(e.data, ctx.sampleRate), Date.now());
+    ctx.onstatechange = () => this.emit();
+    // Браузер может не дать звуку стартовать без нажатия (после перезагрузки) — запустим при первом касании
+    if (ctx.state !== 'running') {
+      await ctx.resume().catch(() => {});
+      if (ctx.state !== 'running') document.addEventListener('pointerdown', () => ctx.resume().catch(() => {}), { once: true });
+    }
+    this.emit();
+  }
+
+  saveSound(e) {
+    this.sounds++;
+    this.lastSound = e.t;
+    const q = new URLSearchParams({ t: e.t, dur: e.dur, pre: e.pre, peak: e.peak, over: e.over });
+    this.uploads.push({ q: q.toString(), body: e.samples ? encodeWav(e.samples) : null });
+    if (this.uploads.length > 40) this.uploads.shift(); // долго нет сети — старые записи не копим
+    this.emit();
+    this.flushUploads();
+  }
+
+  async flushUploads() {
+    if (this.uploading) return;
+    this.uploading = true;
+    let fails = 0;
+    while (this.uploads.length && fails < 20) {
+      const u = this.uploads[0];
+      try {
+        const r = await fetch(`${SYNC_URL}/f/${family()}/sound?${u.q}`, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: u.body });
+        if (!r.ok && r.status >= 500) throw new Error(String(r.status));
+        this.uploads.shift(); // 4xx — запись не примут никогда, не повторяем
+        fails = 0;
+      } catch {
+        fails++;
+        await new Promise((res) => setTimeout(res, 10_000));
+      }
+    }
+    this.uploading = false;
   }
 
   async capture(deviceId) {
@@ -226,6 +315,11 @@ export class Camera {
 
   // keepPrefs — остановка не по кнопке (перезапуск, ошибка): не забывать, что камера должна работать
   stop(keepPrefs = false) {
+    this.detector?.flush(); // звук, который шёл в момент выключения, тоже сохраняем
+    this.detector = null;
+    this.audio?.close().catch(() => {});
+    this.audio = null;
+    clearInterval(this.alive);
     this.sig?.close();
     this.sig = null;
     for (const vid of [...this.peers.keys()]) this.hangup(vid);

@@ -85,6 +85,9 @@ const ICONS = {
   sound: '<path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
   mute: '<path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z"/><path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2.5"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  pause: '<path d="M8.5 5.5v13M15.5 5.5v13"/>',
+  mic: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>',
 };
 // Нарисованный коричневый пудель (аватар по умолчанию).
 const POODLE = '<g fill="#6e4329"><circle cx="27" cy="56" r="13"/><circle cx="24" cy="70" r="13"/><circle cx="27" cy="84" r="11.5"/><circle cx="33" cy="95" r="8"/><circle cx="93" cy="56" r="13"/><circle cx="96" cy="70" r="13"/><circle cx="93" cy="84" r="11.5"/><circle cx="87" cy="95" r="8"/></g><g fill="#86553a"><circle cx="60" cy="27" r="15"/><circle cx="45" cy="33" r="13"/><circle cx="75" cy="33" r="13"/><circle cx="51" cy="20" r="10"/><circle cx="69" cy="20" r="10"/><circle cx="38" cy="45" r="11"/><circle cx="82" cy="45" r="11"/></g><ellipse cx="60" cy="66" rx="25" ry="27" fill="#9a6544"/><ellipse cx="60" cy="81" rx="15.5" ry="12" fill="#b98159"/><ellipse cx="44" cy="77" rx="5" ry="3.2" fill="#e88f7a" opacity=".45"/><ellipse cx="76" cy="77" rx="5" ry="3.2" fill="#e88f7a" opacity=".45"/><ellipse cx="49.5" cy="63" rx="4" ry="4.6" fill="#24140c"/><ellipse cx="70.5" cy="63" rx="4" ry="4.6" fill="#24140c"/><circle cx="51" cy="61.3" r="1.4" fill="#fff"/><circle cx="72" cy="61.3" r="1.4" fill="#fff"/><path d="M54.5 74.5c0-2.4 2.5-3.6 5.5-3.6s5.5 1.2 5.5 3.6c0 2.2-2.6 4-5.5 4s-5.5-1.8-5.5-4z" fill="#24140c"/><path d="M60 78.5v3.2M60 81.7c-1.6 2.2-4.6 2.4-6.4.8M60 81.7c1.6 2.2 4.6 2.4 6.4.8" fill="none" stroke="#24140c" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="60" cy="88.5" rx="3" ry="2.4" fill="#e7787f"/>';
