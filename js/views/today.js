@@ -76,14 +76,15 @@ function birthdayLine(t) {
   return `Сегодня ему ровно ${D.pl(months, 'месяц', 'месяца', 'месяцев')}!`;
 }
 
-function ageStat(days) {
+function ageText(days) {
   if (days < 7 * 26) {
     const w = Math.floor(days / 7), d = days % 7;
-    return [h('b', null, w, h('small', null, ' нед')), h('span', null, d ? `и ${D.pl(d, 'день', 'дня', 'дней')}` : 'ровно')];
+    return `${w} нед${d ? ` ${d} дн` : ''}`;
   }
-  return [h('b', null, Math.floor(days / 30.44), h('small', null, ' мес')), h('span', null, 'возраст')];
+  return `${Math.floor(days / 30.44)} мес`;
 }
 
+// Шапка в одну строку: фото, имя, возраст, дни дома, ближайшая прививка
 function hero(t) {
   const a = D.age(DOG.birth, t);
   const daysHome = D.diff(DOG.home, t) + 1;
@@ -95,23 +96,19 @@ function hero(t) {
   });
   const nextVacc = upcoming().find((e) => e.type === 'vaccine' && D.diff(t, e.date) >= 0);
   const bday = birthdayLine(t);
-  return h('div.hero', null,
+  const facts = [
+    ageText(a.days),
+    daysHome > 0 ? `${daysHome}-й день дома` : `приедет через ${D.pl(1 - daysHome, 'день', 'дня', 'дней')}`,
+    nextVacc ? `прививка ${D.diff(t, nextVacc.date) === 0 ? 'сегодня' : 'через ' + D.pl(D.diff(t, nextVacc.date), 'день', 'дня', 'дней')}` : null,
+  ].filter(Boolean);
+  return h('div.hero.compact', null,
     paws(),
     h('div.hero-top', null, avatar, input,
       h('div.grow', null,
         h('h1', null, DOG.name),
-        h('p.breed', null, `${DOG.breed}, ${DOG.color}`),
+        h('div.hero-line', null, facts.join(' · ')),
         bday ? h('span.bday', null, bday) : null,
       ),
-    ),
-    h('div.stats', null,
-      h('div.stat', null, ...ageStat(a.days)),
-      daysHome > 0
-        ? h('div.stat', null, h('b', null, daysHome), h('span', null, daysHome === 1 ? 'первый день дома' : D.plural(daysHome, 'день', 'дня', 'дней') + ' дома'))
-        : h('div.stat', null, h('b', null, -daysHome + 1), h('span', null, 'до приезда')),
-      nextVacc
-        ? h('div.stat', null, h('b', null, D.diff(t, nextVacc.date), h('small', null, ' дн')), h('span', null, 'до прививки'))
-        : h('div.stat', null, h('b', null, Math.max(0, 365 - a.days), h('small', null, ' дн')), h('span', null, 'до года')),
     ),
   );
 }
@@ -162,7 +159,8 @@ function todayList(t, stage) {
     }
     // 4) Дела этапа: первые 3 невыполненные
     const pend = stage.tasks.filter((x) => !store.isDone(taskId(x)));
-    pend.slice(0, 3).forEach((task) => rows.push(checkItem(taskId(task), task.text)));
+    // Чтобы карточка не разрасталась: всего строк — не больше пяти, но хотя бы одно дело этапа
+    pend.slice(0, Math.max(1, 5 - rows.length)).forEach((task) => rows.push(checkItem(taskId(task), task.text)));
     const doneCount = stage.tasks.length - pend.length;
     el.replaceChildren(
       h('div.eyebrow', { style: { marginTop: '10px' } }, 'Дела'),
@@ -235,12 +233,10 @@ function tiles(t, weeks) {
     const careDue = CARE.filter((c) => { const st = careStatus(c, t); return st.started && st.left <= 0; }).length;
     const lastW = s.weights.at(-1);
     el.replaceChildren(h('div.grid2', null,
-      tile('#/schedule', 'calendar', 'Режим дня', 'lilac', { sub: 'сон, еда, туалет по часам' }),
       tile('#/plan/social', 'users', 'Социализация', 'sage', { badge: socLeft > 0 ? `${socLeft} дн` : null, sub: `${socDone} из ${socIds.length} знакомств` }),
       tile('#/health/care', 'scissors', 'Регулярный уход', 'apricot', { badge: careDue ? `пора: ${careDue}` : null, sub: 'клещи, когти, купание' }),
       tile('#/health/weight', 'scale', 'Вес', 'sky', { sub: lastW ? `${lastW.kg.toLocaleString('ru-RU')} кг · ${D.fmtShort(lastW.date)}` : 'ещё не взвешивали' }),
       tile('#/vet', 'flag', 'Вопросы врачу', 'rose', { badge: String(openVetCount()), sub: 'к ближайшему визиту' }),
-      tile('#/memo', 'memo', 'Памятка заводчицы', 'butter', { sub: 'перевод с польского' }),
     ));
   });
 }

@@ -133,8 +133,9 @@ export function dailyCard(t) {
     if (!items.length) { el.replaceChildren(); return; }
     const { done, total } = dayProgress(t);
     el.replaceChildren(
+      h('div.eyebrow', null, 'Занятия на сегодня'),
       h('div.daily-head', null,
-        h('div', null, h('div.eyebrow', null, 'Занятия на сегодня'), h('div.daily-count', null, done === total ? 'Всё сделано!' : `${done} из ${total}`)),
+        h('div.daily-count', null, done === total ? 'Всё сделано!' : `${done} из ${total}`),
         weekStrip(t),
       ),
       h('div.daily-list', null, items.map((it) => row(it, t, open))),

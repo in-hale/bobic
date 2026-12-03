@@ -165,6 +165,14 @@ h2.section a { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-
 @media (prefers-color-scheme: dark) {
   .hero { background: linear-gradient(145deg, #b8723f 0%, #8a5130 50%, #4e2d1a 100%); }
 }
+.hero.compact { padding: 14px 16px; border-radius: 24px; margin-bottom: 12px; }
+.hero.compact .hero-top { gap: 14px; }
+.hero.compact .avatar { width: 60px; height: 60px; border-width: 2.5px; }
+.hero.compact .avatar .cam { width: 22px; height: 22px; right: -4px; bottom: -4px; }
+.hero.compact .avatar .cam svg { width: 12px; height: 12px; }
+.hero.compact h1 { font-size: 26px; }
+.hero-line { margin-top: 5px; font-size: 14px; font-weight: 600; opacity: .92; line-height: 1.35; }
+.hero.compact .bday { margin-top: 6px; }
 .hero .paws { position: absolute; inset: 0; pointer-events: none; opacity: .14; }
 .hero .paws svg { position: absolute; fill: #fff; }
 .hero-top { position: relative; display: flex; align-items: center; gap: 16px; }
@@ -181,14 +189,6 @@ h2.section a { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-
 .hero h1 { margin: 0; font-size: 34px; line-height: 1; letter-spacing: -0.02em; font-weight: 800; }
 .hero .breed { margin: 6px 0 0; font-size: 15px; opacity: .88; }
 .hero .bday { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, .22); font-size: 13px; font-weight: 650; }
-.stats { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px; }
-.stat {
-  border-radius: 16px; padding: 10px 10px 9px; background: rgba(255, 255, 255, .17);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-}
-.stat b { display: block; font-family: var(--round); font-size: 22px; line-height: 1.05; font-weight: 800; letter-spacing: -0.01em; }
-.stat b small { font-size: 14px; font-weight: 700; opacity: .9; }
-.stat span { display: block; margin-top: 3px; font-size: 12px; opacity: .85; line-height: 1.2; }
 
 /* ---------- Бейджи ---------- */
 .badge {
