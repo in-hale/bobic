@@ -9,6 +9,7 @@ import { eventsView, careView, weightView, foodView, groomingView } from './view
 import { familyView, joinView } from './views/family.js';
 import { cameraView } from './views/camera.js';
 import { ritualView } from './views/rituals.js';
+import { visitView } from './views/visit.js';
 import { startAutoSync, onRemoteChange } from './sync.js';
 
 const routes = [
@@ -17,6 +18,7 @@ const routes = [
   [/^\/ritual\/(\w+)$/, ritualView, 'today'],
   [/^\/camera(?:\/(send|diary))?$/, cameraView, 'today'],
   [/^\/vet$/, vetView, 'health'],
+  [/^\/visit\/([\w-]+)$/, visitView, 'health'],
   [/^\/plan$/, stagesView, 'plan'],
   [/^\/plan\/skills$/, skillsView, 'plan'],
   [/^\/plan\/social$/, socialView, 'plan'],

@@ -6,11 +6,15 @@ import { DOG, FEEDING, GROOMING } from '../data/dog.js';
 import { openVetCount } from './vet.js';
 import { careSection, careStatus } from './care.js';
 import { CARE } from '../data/care.js';
+import { isVetEvent, vetActions } from './visit.js';
 
 // ---------- События ----------
 export function allEvents() {
   const custom = (store.get().events || []).map((e) => ({ ...e, mode: 'on', custom: true, todo: [] , why: e.note || '' }));
-  return [...EVENTS, ...custom].sort((a, b) => a.date.localeCompare(b.date));
+  // Записались к врачу — событие встаёт на дату записи
+  const appts = store.get().appts || {};
+  const plan = EVENTS.map((e) => (appts[e.id] ? { ...e, date: appts[e.id].date, mode: 'on', appt: appts[e.id] } : e));
+  return [...plan, ...custom].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 // Событие закрыто: отмечено вручную или выполнено через «Регулярный уход» (doneBy: 'care:ticks')
@@ -26,6 +30,7 @@ export function upcoming() {
 
 function whenLabel(ev) {
   const d = D.fmt(ev.date);
+  if (ev.appt) return `запись ${d}${ev.appt.time ? ' в ' + ev.appt.time : ''}`;
   return { from: `можно с ${d}`, about: `около ${d}`, by: `до ${d}`, on: d }[ev.mode] || d;
 }
 
@@ -69,7 +74,7 @@ export function eventCard(ev, { compact = false } = {}) {
       !compact && ev.why ? h('p.small', { style: { marginTop: '8px' } }, rich(ev.why)) : null,
       !compact && ev.todo?.length ? h('ul.dots.small', null, ev.todo.map((t) => h('li', null, rich(t)))) : null,
       !compact && ['vet', 'deworm', 'vaccine'].includes(ev.type) ? h('a.more', { href: '#/vet', style: { marginTop: '8px' } }, `Вопросы к визиту (${openVetCount()})`) : null,
-      compact ? null : actions,
+      compact ? null : isVetEvent(ev) ? vetActions(ev) : actions,
     ),
   ));
   return card;
@@ -281,8 +286,11 @@ export function eventsView() {
 
   const hist = h('div');
   bind(hist, (el) => {
+    const visits = store.get().visits || {};
     const doneEvents = allEvents().filter((e) => store.isDone(e.id)).map((e) => ({
-      date: store.doneDate(e.id), title: e.title, product: (EVENT_TYPES[e.type] || EVENT_TYPES.other).label, id: e.id, type: e.type,
+      date: store.doneDate(e.id), title: e.title, id: e.id, type: e.type,
+      product: visits[e.id] ? visits[e.id].did.join(', ') : (EVENT_TYPES[e.type] || EVENT_TYPES.other).label,
+      note: visits[e.id]?.note,
     }));
     const items = [...HISTORY, ...doneEvents].sort((a, b) => b.date.localeCompare(a.date));
     el.replaceChildren(

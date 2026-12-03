@@ -2,7 +2,8 @@ import { h, p, rich, icon, pageHead, section, checkItem, liveProgress, bind, lis
 import * as store from '../store.js';
 import * as D from '../dates.js';
 import { SITUATIONS, EMERGENCY, TOXIC, HOME_DANGERS, SEASONAL, SHOPPING, GLOSSARY } from '../data/reference.js';
-import { MEMO, MEMO_NOTES, DEFAULT_CONTACTS } from '../data/dog.js';
+import { MEMO, MEMO_NOTES } from '../data/dog.js';
+import { contacts as contactsList, telHref } from '../contacts.js';
 import { SKILLS } from '../data/skills.js';
 import { notFound } from './plan.js';
 import * as sync from '../sync.js';
@@ -119,16 +120,6 @@ export function situationView(id) {
   const skill = s.skill && SKILLS.find((k) => k.id === s.skill);
   if (skill) root.append(section('Как научить'), h('div.list', null, listLink('#/skill/' + skill.id, { title: skill.title, desc: skill.summary, ico: 'star' })));
   return root;
-}
-
-function contactsList() {
-  return store.get().contacts || DEFAULT_CONTACTS;
-}
-
-function telHref(phone) {
-  const digits = String(phone).replace(/[^\d+]/g, '');
-  if (!digits) return null;
-  return 'tel:' + (digits.startsWith('+') ? digits : digits.length === 9 ? '+48' + digits : digits);
 }
 
 export function emergencyView() {

@@ -14,6 +14,7 @@ import { openVetCount } from './vet.js';
 import * as sync from '../sync.js';
 import { dailyCard } from './daily.js';
 import { ritualCard } from './rituals.js';
+import { visitCard, apptOf } from './visit.js';
 
 export function currentStage(weeks) {
   if (weeks < STAGES[0].fromWeek) return STAGES[0];
@@ -132,6 +133,7 @@ function todayList(t, stage) {
     // 2) События здоровья: просроченные и ближайшие 3 дня
     for (const e of upcoming()) {
       const n = D.diff(t, e.date);
+      if (apptOf(e.id) && n <= 1) continue; // запись на сегодня-завтра — в карточке визита выше
       const relevant = (e.mode === 'from' && n <= 0) || (n <= 3 && e.mode !== 'from') || (e.mode === 'by' && n <= 5);
       if (!relevant) continue;
       const ty = EVENT_TYPES[e.type] || EVENT_TYPES.other;
@@ -243,6 +245,8 @@ export function todayView() {
 
   // Утром, перед сном и ночью — список на это время; в остальное время — «Режим дня · сейчас»
   root.append(ritualCard(t) || nowCard());
+  const visit = visitCard(t);
+  if (visit) root.append(visit);
   root.append(dailyCard(t));
   root.append(todayList(t, stage));
   const hint = installHint();

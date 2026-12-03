@@ -380,6 +380,17 @@ ol.steps > li.cur { font-weight: 600; }
 .ritual-foot { display: flex; justify-content: space-between; margin-top: 10px; font-size: 14px; font-weight: 600; }
 .ritual-foot a { color: var(--tfg, var(--accent)); }
 
+/* ---------- Визиты к врачу ---------- */
+.visit-card { background: var(--tbg); box-shadow: none; }
+.visit-card .eyebrow { color: var(--tfg); }
+.appt-line { display: flex; align-items: center; gap: 7px; margin-top: 10px; font-weight: 650; font-size: 14.5px; color: var(--rose-fg); }
+.appt-line svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; }
+.appt-form { margin: 10px 0 0; background: var(--surface-2); box-shadow: none; }
+.visit-opt { display: flex; align-items: center; gap: 10px; padding: 10px 0; font-weight: 600; cursor: pointer; }
+.visit-opt input { width: 20px; height: 20px; accent-color: var(--accent); }
+.visit-extra { margin: 0 0 6px 30px; }
+.visit-extra .field { margin-bottom: 8px; }
+
 /* ---------- Камера ---------- */
 .cam-banner { display: flex; align-items: center; gap: 13px; padding: 14px 16px; margin: 0 0 12px; border-radius: var(--radius); background: var(--rose-bg); color: var(--text); transition: transform .15s; }
 .cam-banner:active { transform: scale(.985); }
