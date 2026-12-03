@@ -5,6 +5,7 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "observability": { "enabled": true },
+  // Секреты для камеры (ретранслятор Cloudflare TURN): TURN_KEY_ID, TURN_KEY_API_TOKEN — через `wrangler secret put`
   "durable_objects": {
     "bindings": [{ "name": "FAMILY", "class_name": "Family" }]
   },

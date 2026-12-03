@@ -64,6 +64,7 @@ export function refView() {
 
   body.append(section('Приложение'), menu([
     { href: '#/family', title: 'Семья и синхронизация', desc: 'Общие отметки на двух телефонах', ico: 'users', tint: 'sage' },
+    { href: '#/camera', title: 'Камера', desc: 'Смотреть на Бобица, когда вас нет дома', ico: 'camera', tint: 'rose' },
     { href: '#/settings', title: 'Резервная копия', desc: 'Сохранить или восстановить данные', ico: 'gear', tint: 'butter' },
   ]));
   root.append(body);

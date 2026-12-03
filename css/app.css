@@ -75,6 +75,7 @@
 .t-butter  { --tbg: var(--butter-bg);  --tfg: var(--butter-fg); }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
@@ -325,6 +326,25 @@ h2.section a { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-
 .tile .tile-badge { font-size: 12px; font-weight: 750; padding: 3px 8px; border-radius: 999px; background: var(--surface); color: var(--tfg, var(--accent)); white-space: nowrap; }
 @media (prefers-color-scheme: dark) { .tile .tile-badge { background: rgba(255, 255, 255, .08); } }
 .tile .tile-sub { font-size: 13px; color: var(--muted); margin-top: 2px; font-family: -apple-system, sans-serif; font-weight: 500; }
+
+.tile.wide { grid-column: span 2; flex-direction: row; align-items: center; min-height: 0; gap: 12px; padding: 12px 15px; }
+.tile.wide .chev { margin-left: auto; color: var(--muted); font-size: 24px; line-height: 1; }
+
+/* ---------- Камера ---------- */
+.cam-box { position: relative; aspect-ratio: 16 / 9; margin: 0 0 12px; border-radius: var(--radius); overflow: hidden; background: #16110e; }
+.cam-box video { display: block; width: 100%; height: 100%; object-fit: contain; background: #16110e; }
+.cam-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; color: #f3e8df; font-weight: 600; font-size: 15px; }
+.cam-overlay:empty { display: none; }
+.cam-live { position: absolute; top: 10px; left: 10px; display: none; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12.5px; font-weight: 700; }
+.cam-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #ff4d42; animation: cam-blink 1.6s infinite; }
+.cam-box.on .cam-live { display: inline-flex; }
+@keyframes cam-blink { 50% { opacity: .3; } }
+.cam-spin { width: 28px; height: 28px; margin: 0 auto 10px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .25); border-top-color: #fff; animation: cam-rot 1s linear infinite; }
+.cam-spin.off { animation: none; border-color: rgba(255, 255, 255, .25); }
+@keyframes cam-rot { to { transform: rotate(360deg); } }
+.cam-actions { display: flex; gap: 8px; margin: 0 0 12px; }
+.cam-actions .btn { flex: 1; }
+.cam-status { display: flex; align-items: center; gap: 2px; margin: 0 0 14px 4px; font-size: 14.5px; font-weight: 600; }
 .sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 6px; vertical-align: 1px; }
 .sync-dot.err { background: var(--danger); }
 .sync-dot.wait { background: var(--warn); }

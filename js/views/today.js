@@ -182,6 +182,11 @@ function tiles(t, weeks) {
     const careDue = CARE.filter((c) => { const st = careStatus(c, t); return st.started && st.left <= 0; }).length;
     const lastW = s.weights.at(-1);
     el.replaceChildren(h('div.grid2', null,
+      h('a.tile.wide.t-rose', { href: '#/camera' },
+        h('span.tile-ico', null, icon('camera')),
+        h('div.grow', null, h('span.t', null, 'Камера'), h('div.tile-sub', null, 'посмотреть, как он там')),
+        h('span.chev', null, '›'),
+      ),
       tile('#/schedule', 'calendar', 'Режим дня', 'lilac', { sub: 'сон, еда, туалет по часам' }),
       tile('#/plan/social', 'users', 'Социализация', 'sage', { badge: socLeft > 0 ? `${socLeft} дн` : null, sub: `${socDone} из ${socIds.length} знакомств` }),
       tile('#/health/care', 'scissors', 'Регулярный уход', 'apricot', { badge: careDue ? `пора: ${careDue}` : null, sub: 'клещи, когти, купание' }),

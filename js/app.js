@@ -7,11 +7,13 @@ import { scheduleView } from './views/schedule.js';
 import { vetView } from './views/vet.js';
 import { eventsView, careView, weightView, foodView, groomingView } from './views/health.js';
 import { familyView, joinView } from './views/family.js';
+import { cameraView } from './views/camera.js';
 import { startAutoSync, onRemoteChange } from './sync.js';
 
 const routes = [
   [/^\/today$/, todayView, 'today'],
   [/^\/schedule$/, scheduleView, 'today'],
+  [/^\/camera(?:\/(send))?$/, cameraView, 'today'],
   [/^\/vet$/, vetView, 'health'],
   [/^\/plan$/, stagesView, 'plan'],
   [/^\/plan\/skills$/, skillsView, 'plan'],
@@ -76,6 +78,7 @@ function render() {
 
 // Пришли изменения с другого телефона — перерисовать экран (если человек сейчас не печатает).
 onRemoteChange(() => {
+  if (location.hash.startsWith('#/camera')) return; // не прерывать видео
   const a = document.activeElement;
   if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return;
   render();
