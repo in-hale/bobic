@@ -102,10 +102,9 @@ function watchPanel() {
   ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => talkBtn.addEventListener(ev, talkStop));
   talkBtn.addEventListener('contextmenu', (e) => e.preventDefault());
   paintTalk(false);
-  const talkBox = h('div.talk', null,
-    talkBtn,
-    p('Голос звучит из динамиков ноутбука. Говорите спокойно и коротко. Не отвечайте голосом на скулёж — так он научится скулить, чтобы вас позвать.', 'tiny muted'),
-  );
+  const talkHint = p('Голос звучит из динамиков ноутбука. Говорите спокойно и коротко. Не отвечайте голосом на скулёж — так он научится скулить, чтобы вас позвать.', 'tiny muted');
+  const talkOff = p('Голос с телефонов выключен на ноутбуке с камерой.', 'tiny muted');
+  const talkBox = h('div.talk', null, talkBtn, talkHint, talkOff);
   const actions = h('div.cam-actions', null, soundBtn, fullBtn);
   const offHelp = h('div.card', null,
     h('h3', null, 'Как включить камеру'),
@@ -120,7 +119,11 @@ function watchPanel() {
     // iPhone не даёт включать звук без нажатия — тогда показываем без звука
     if (!video.muted) { video.muted = true; soundOn = false; paintSound(); video.play().catch(() => {}); }
   });
-  const paintSound = () => soundBtn.replaceChildren(icon(soundOn ? 'sound' : 'mute'), soundOn ? 'Звук включён' : 'Включить звук');
+  const paintSound = () => {
+    const shared = viewer ? viewer.caps.audio : true;
+    soundBtn.disabled = !shared;
+    soundBtn.replaceChildren(icon(soundOn && shared ? 'sound' : 'mute'), !shared ? 'Без звука' : soundOn ? 'Звук включён' : 'Включить звук');
+  };
   soundBtn.addEventListener('click', () => { soundOn = !soundOn; video.muted = !soundOn; paintSound(); play(); });
   fullBtn.addEventListener('click', () => {
     if (video.requestFullscreen) video.requestFullscreen().catch(() => video.webkitEnterFullscreen?.());
@@ -136,8 +139,13 @@ function watchPanel() {
     overlay.replaceChildren(phase === 'live' ? '' : h('div', null, h('div.cam-spin' + (phase === 'off' ? '.off' : '')), WATCH_TEXT[phase] || ''));
     offHelp.hidden = phase !== 'off';
     actions.hidden = phase !== 'live';
-    talkBox.hidden = !v.canTalk;
+    // Говорить можно, если связь есть и хозяин камеры разрешил; если запретил — объясняем почему кнопки нет
+    const live = phase === 'live' && Boolean(v.voice);
+    talkBox.hidden = !live;
+    talkBtn.hidden = talkHint.hidden = !v.canTalk;
+    talkOff.hidden = !live || v.caps.talk;
     if (!v.canTalk && held) talkStop();
+    paintSound();
   };
   viewer.start();
   viewer.onChange(viewer);
@@ -181,6 +189,20 @@ function sendPanel() {
   const deviceField = h('label.field', null, h('span', null, 'Какая камера'), select);
 
   const start = () => { if (!camera) camera = new Camera(); bindCamera(); camera.start(); };
+
+  // Что ноутбук разрешает телефонам. Работает и до включения камеры — тогда просто запоминается
+  const toggleRow = (title, desc, get, set) => {
+    const input = h('input', { type: 'checkbox', role: 'switch' });
+    input.checked = get();
+    input.addEventListener('change', () => set(input.checked));
+    return h('label.toggle-row', null, h('div.grow', null, h('div.toggle-title', null, title), h('div.tiny.muted', null, desc)), input);
+  };
+  const hostSettings = h('div.card.host', null,
+    toggleRow('Звук с ноутбука', 'Телефоны слышат комнату, звуки пишутся в «Дневник». Выключите — будет видео без звука и без записей.',
+      () => camPrefs().share !== false, (on) => { if (camera?.state === 'on') camera.setShareAudio(on); else saveCamPrefs({ share: on }); }),
+    toggleRow('Голос с телефонов', 'С телефона можно что-то сказать — голос прозвучит из динамиков ноутбука.',
+      () => camPrefs().talk !== false, (on) => { if (camera?.state === 'on') camera.setAllowTalk(on); else saveCamPrefs({ talk: on }); }),
+  );
   const tips = h('div.card', null,
     h('h3', null, 'Чтобы камера работала, пока вас нет'),
     h('ul.dots.small', null,
@@ -211,6 +233,7 @@ function sendPanel() {
         h('div.cam-box.on', null, preview, h('span.cam-live', null, 'В эфире')),
         status,
         soundBox,
+        hostSettings,
         deviceField,
         h('button.btn.block.secondary', { type: 'button', onclick: () => { camera.stop(); } }, icon('stop'), 'Выключить камеру'),
         tips,
@@ -229,6 +252,7 @@ function sendPanel() {
         h('h3', null, 'Это устройство — камера'),
         p('Включите здесь камеру, и на телефонах семьи в «Камера» → «Смотреть» появится видео со звуком. Видео идёт напрямую на ваши телефоны и не записывается. Звуки громче фона сохраняются короткими записями в «Дневник» — их можно послушать и отметить, что это было.', 'small'),
       ) : '',
+      hostSettings,
       deviceField,
       h('button.btn.block', { type: 'button', onclick: start }, icon('camera'), st === 'replaced' ? 'Включить здесь' : 'Включить камеру'),
       tips,
@@ -259,7 +283,8 @@ function sendPanel() {
     if (!camera || camera.state !== 'on') return;
     const n = camera.sounds;
     const last = camera.lastSound ? ` · последний ${agoText(camera.lastSound)}` : '';
-    soundLine.textContent = camera.listening === 'none' ? 'Микрофон не найден — звуки не записываются' : n ? `Сохранено ${D.pl(n, 'звук', 'звука', 'звуков')}${last}` : 'Пока тихо. Полоска — громкость; звук громче отметки сохранится';
+    soundBox.classList.toggle('off', !camera.shareAudio);
+    soundLine.textContent = !camera.shareAudio ? 'Звуком не делимся: на телефонах видео без звука, дневник не пишется' : camera.listening === 'none' ? 'Микрофон не найден — звуки не записываются' : n ? `Сохранено ${D.pl(n, 'звук', 'звука', 'звуков')}${last}` : 'Пока тихо. Полоска — громкость; звук громче отметки сохранится';
     // Перерисовываем подсказки только когда что-то поменялось — иначе кнопки пересоздаются 5 раз в секунду
     const warnKey = [camera.listening, camera.voiceBlocked, camera.talkingNow].join();
     if (soundWarn.dataset.key === warnKey) return;

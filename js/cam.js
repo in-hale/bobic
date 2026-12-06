@@ -26,7 +26,8 @@ const family = () => syncStatus().family;
 
 // Настройки камеры — только для этого устройства, не синхронизируются.
 export function camPrefs() {
-  const base = { device: null, on: false, sens: 'medium' };
+  // share — делиться звуком (видео со звуком и дневник), talk — пускать голос с телефонов в динамики
+  const base = { device: null, on: false, sens: 'medium', share: true, talk: true };
   try { return { ...base, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; } catch { return base; }
 }
 export function saveCamPrefs(patch) {
@@ -94,6 +95,9 @@ function connect(role, id, onMessage, onLink) {
   };
 }
 
+// Аудиоканал соединения: им камера отдаёт звук и по нему же принимает голос с телефона
+const audioSender = (pc) => pc.getTransceivers().find((t) => t.receiver.track?.kind === 'audio')?.sender || null;
+
 // ---------- Это устройство снимает ----------
 export class Camera {
   constructor() {
@@ -119,11 +123,38 @@ export class Camera {
   }
 
   get talkingNow() { return this.talking.size > 0; }
+  get shareAudio() { return camPrefs().share !== false; }
+  get allowTalk() { return camPrefs().talk !== false; }
+  caps() { return { audio: this.shareAudio && Boolean(this.stream?.getAudioTracks().length), talk: this.allowTalk }; }
+
+  // Хозяин камеры решает, слышно ли комнату на телефонах (и пишется ли дневник звуков)
+  setShareAudio(on) {
+    saveCamPrefs({ share: on });
+    const track = this.stream?.getAudioTracks()[0] || null;
+    for (const pc of this.peers.values()) audioSender(pc)?.replaceTrack(on ? track : null).catch(() => {});
+    this.updatePause();
+    this.sendCaps();
+  }
+
+  // …и звучит ли из динамиков голос с телефонов
+  setAllowTalk(on) {
+    saveCamPrefs({ talk: on });
+    for (const el of this.voices.values()) el.muted = !on;
+    if (!on) this.talking.clear();
+    this.updatePause();
+    this.sendCaps();
+  }
+
+  sendCaps() {
+    for (const vid of this.peers.keys()) this.sig?.send({ to: vid, type: 'caps', caps: this.caps() });
+    this.emit();
+  }
 
   playVoice(vid, track) {
     let el = this.voices.get(vid);
     if (!el) { el = new Audio(); el.autoplay = true; this.voices.set(vid, el); }
     el.srcObject = new MediaStream([track]);
+    el.muted = !this.allowTalk;
     el.play().then(() => { this.voiceBlocked = false; this.emit(); }).catch(() => {
       this.voiceBlocked = true;
       this.emit();
@@ -138,10 +169,11 @@ export class Camera {
   }
 
   // Пока кто-то говорит и ещё полторы секунды после — датчик звуков на паузе
-  updateTalk() {
+  // Датчик звуков молчит, пока звуком не делимся или пока говорят с телефона (и ещё полторы секунды после)
+  updatePause() {
     clearTimeout(this.talkTimer);
-    if (this.talking.size) this.detector?.setPaused(true);
-    else this.talkTimer = setTimeout(() => this.detector?.setPaused(false), 1500);
+    if (!this.shareAudio || this.talking.size) this.detector?.setPaused(true);
+    else this.talkTimer = setTimeout(() => this.detector?.setPaused(!this.shareAudio), 1500);
     this.emit();
   }
 
@@ -217,6 +249,7 @@ export class Camera {
     mute.gain.value = 0;
     src.connect(tap).connect(mute).connect(ctx.destination);
     this.detector = new SoundEvents({ onSound: (e) => this.saveSound(e), rise: SENSITIVITY[camPrefs().sens] || SENSITIVITY.medium });
+    if (!this.shareAudio) this.detector.setPaused(true);
     tap.port.onmessage = (e) => this.detector?.push(resample(e.data, ctx.sampleRate), Date.now());
     ctx.onstatechange = () => this.emit();
     // Браузер может не дать звуку стартовать без нажатия (после перезагрузки) — запустим при первом касании
@@ -316,8 +349,9 @@ export class Camera {
       const pc = this.peers.get(m.from);
       if (pc && m.candidate) await pc.addIceCandidate(m.candidate).catch(() => {});
     } else if (m.type === 'talk') {
+      if (!this.allowTalk) return; // хозяин камеры выключил голос с телефонов
       if (m.on) this.talking.add(m.from); else this.talking.delete(m.from);
-      this.updateTalk();
+      this.updatePause();
     }
   }
 
@@ -329,6 +363,7 @@ export class Camera {
     for (const track of this.stream.getTracks()) pc.addTrack(track, this.stream);
     // Аудиоканал нужен и для обратной связи: если своего микрофона нет — только приём
     if (!this.stream.getAudioTracks().length) pc.addTransceiver('audio', { direction: 'recvonly' });
+    else if (!this.shareAudio) audioSender(pc)?.replaceTrack(null).catch(() => {}); // звуком не делимся — канал остаётся для голоса с телефонов
     pc.ontrack = (e) => { if (e.track.kind === 'audio' && this.peers.get(vid) === pc) this.playVoice(vid, e.track); };
     pc.onicecandidate = (e) => { if (e.candidate) this.sig?.send({ to: vid, type: 'ice', candidate: e.candidate }); };
     pc.onconnectionstatechange = () => {
@@ -337,7 +372,7 @@ export class Camera {
       this.emit();
     };
     await pc.setLocalDescription(await pc.createOffer());
-    this.sig?.send({ to: vid, type: 'offer', sdp: pc.localDescription });
+    this.sig?.send({ to: vid, type: 'offer', sdp: pc.localDescription, caps: this.caps() });
   }
 
   // Ограничиваем поток, чтобы в мобильной сети уходило ≈ 5 МБ в минуту
@@ -354,7 +389,7 @@ export class Camera {
   hangup(vid) {
     const el = this.voices.get(vid);
     if (el) { el.pause(); el.srcObject = null; this.voices.delete(vid); }
-    if (this.talking.delete(vid)) this.updateTalk();
+    if (this.talking.delete(vid)) this.updatePause();
     const pc = this.peers.get(vid);
     if (!pc) return;
     this.peers.delete(vid);
@@ -400,7 +435,9 @@ export class Viewer {
 
   emit() { this.onChange(this); }
 
-  get canTalk() { return Boolean(this.voice) && this.phase === 'live'; }
+  // Что разрешил хозяин камеры: слышно ли комнату и можно ли говорить
+  get caps() { return this.camCaps || { audio: true, talk: true }; }
+  get canTalk() { return Boolean(this.voice) && this.phase === 'live' && this.caps.talk; }
 
   // Обратная связь: нажали «Говорить» — микрофон в канал к камере; отпустили — выключили.
   // Микрофон держим ещё 20 секунд, чтобы следующая фраза не обрезалась, потом отпускаем.
@@ -468,7 +505,12 @@ export class Viewer {
       this.camera = m.online;
       if (!m.online) this.drop();
       this.emit();
+    } else if (m.type === 'caps') {
+      this.camCaps = m.caps;
+      if (!m.caps.talk && this.talking) this.talk(false);
+      this.emit();
     } else if (m.type === 'offer') {
+      this.camCaps = m.caps || null;
       this.drop();
       this.camId = m.from;
       const pc = new RTCPeerConnection({ iceServers: await iceServers() });
