@@ -112,6 +112,37 @@ export class Camera {
     this.lastSound = null; // когда был последний
     this.uploads = [];     // записи, которые ещё не дошли до сервера
     this.uploading = false;
+    // Обратная связь: голос с телефонов — через динамики этого устройства
+    this.voices = new Map(); // id телефона → <audio>
+    this.talking = new Set(); // кто сейчас говорит
+    this.voiceBlocked = false; // браузер не дал включить звук без нажатия
+  }
+
+  get talkingNow() { return this.talking.size > 0; }
+
+  playVoice(vid, track) {
+    let el = this.voices.get(vid);
+    if (!el) { el = new Audio(); el.autoplay = true; this.voices.set(vid, el); }
+    el.srcObject = new MediaStream([track]);
+    el.play().then(() => { this.voiceBlocked = false; this.emit(); }).catch(() => {
+      this.voiceBlocked = true;
+      this.emit();
+      document.addEventListener('pointerdown', () => this.unblockVoice(), { once: true });
+    });
+  }
+
+  unblockVoice() {
+    for (const el of this.voices.values()) el.play().catch(() => {});
+    this.voiceBlocked = false;
+    this.emit();
+  }
+
+  // Пока кто-то говорит и ещё полторы секунды после — датчик звуков на паузе
+  updateTalk() {
+    clearTimeout(this.talkTimer);
+    if (this.talking.size) this.detector?.setPaused(true);
+    else this.talkTimer = setTimeout(() => this.detector?.setPaused(false), 1500);
+    this.emit();
   }
 
   get level() { return this.detector ? this.detector.level : 0; }
@@ -284,6 +315,9 @@ export class Camera {
     } else if (m.type === 'ice') {
       const pc = this.peers.get(m.from);
       if (pc && m.candidate) await pc.addIceCandidate(m.candidate).catch(() => {});
+    } else if (m.type === 'talk') {
+      if (m.on) this.talking.add(m.from); else this.talking.delete(m.from);
+      this.updateTalk();
     }
   }
 
@@ -293,6 +327,9 @@ export class Camera {
     if (this.state !== 'on') { pc.close(); return; }
     this.peers.set(vid, pc);
     for (const track of this.stream.getTracks()) pc.addTrack(track, this.stream);
+    // Аудиоканал нужен и для обратной связи: если своего микрофона нет — только приём
+    if (!this.stream.getAudioTracks().length) pc.addTransceiver('audio', { direction: 'recvonly' });
+    pc.ontrack = (e) => { if (e.track.kind === 'audio' && this.peers.get(vid) === pc) this.playVoice(vid, e.track); };
     pc.onicecandidate = (e) => { if (e.candidate) this.sig?.send({ to: vid, type: 'ice', candidate: e.candidate }); };
     pc.onconnectionstatechange = () => {
       if (this.peers.get(vid) !== pc) return;
@@ -315,6 +352,9 @@ export class Camera {
   }
 
   hangup(vid) {
+    const el = this.voices.get(vid);
+    if (el) { el.pause(); el.srcObject = null; this.voices.delete(vid); }
+    if (this.talking.delete(vid)) this.updateTalk();
     const pc = this.peers.get(vid);
     if (!pc) return;
     this.peers.delete(vid);
@@ -329,6 +369,7 @@ export class Camera {
     this.audio?.close().catch(() => {});
     this.audio = null;
     clearInterval(this.alive);
+    clearTimeout(this.talkTimer);
     this.sig?.close();
     this.sig = null;
     for (const vid of [...this.peers.keys()]) this.hangup(vid);
@@ -352,9 +393,54 @@ export class Viewer {
     this.pc = null;
     this.stream = null;
     this.retries = 0;
+    this.voice = null;   // аудиоканал к камере: в него подставляем свой микрофон
+    this.mic = null;
+    this.talking = false;
   }
 
   emit() { this.onChange(this); }
+
+  get canTalk() { return Boolean(this.voice) && this.phase === 'live'; }
+
+  // Обратная связь: нажали «Говорить» — микрофон в канал к камере; отпустили — выключили.
+  // Микрофон держим ещё 20 секунд, чтобы следующая фраза не обрезалась, потом отпускаем.
+  async talk(on) {
+    this.wantTalk = on;
+    clearTimeout(this.micTimer);
+    if (!on) {
+      if (this.mic) this.mic.enabled = false;
+      if (this.talking) this.sig?.send({ to: this.camId, type: 'talk', on: false });
+      this.talking = false;
+      this.emit();
+      this.micTimer = setTimeout(() => this.releaseMic(), 20000);
+      return true;
+    }
+    if (!this.voice) return false;
+    if (!this.mic) {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        this.mic = s.getAudioTracks()[0];
+        this.mic.enabled = false;
+      } catch (e) {
+        this.micError = e;
+        return false;
+      }
+    }
+    if (!this.wantTalk || !this.voice) return false; // отпустили кнопку, пока спрашивали разрешение
+    this.sig?.send({ to: this.camId, type: 'talk', on: true }); // сначала предупредить камеру — пусть датчик замолчит
+    await this.voice.sender.replaceTrack(this.mic).catch(() => {});
+    this.mic.enabled = true;
+    this.talking = true;
+    this.emit();
+    return true;
+  }
+
+  releaseMic() {
+    clearTimeout(this.micTimer);
+    this.voice?.sender.replaceTrack(null).catch(() => {});
+    this.mic?.stop();
+    this.mic = null;
+  }
 
   // waiting | off | connecting | live | unstable | failed
   get phase() {
@@ -403,6 +489,12 @@ export class Viewer {
         this.emit();
       };
       await pc.setRemoteDescription(m.sdp);
+      // Оставляем на аудиоканале место для своего микрофона — включим его, когда нажмут «Говорить»
+      this.voice = pc.getTransceivers().find((t) => t.receiver.track?.kind === 'audio') || null;
+      if (this.voice) {
+        this.voice.direction = 'sendrecv';
+        if (this.mic) await this.voice.sender.replaceTrack(this.mic).catch(() => {});
+      }
       await pc.setLocalDescription(await pc.createAnswer());
       this.sig?.send({ to: m.from, type: 'answer', sdp: pc.localDescription });
       this.emit();
@@ -415,9 +507,12 @@ export class Viewer {
     this.pc?.close();
     this.pc = null;
     this.stream = null;
+    this.voice = null;
+    this.talking = false;
   }
 
   stop() {
+    this.releaseMic();
     this.sig?.close();
     this.sig = null;
     this.drop();

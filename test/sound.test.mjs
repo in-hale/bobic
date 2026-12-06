@@ -119,6 +119,22 @@ test('не больше 30 записей за 10 минут: остальные
   assert.equal(ev.filter((e) => e.samples).length, 30);
 });
 
+test('пауза (говорят с телефона): громкий звук не записывается, после паузы — снова слышит', () => {
+  const events = [];
+  const d = new SoundEvents({ onSound: (e) => events.push(e) });
+  const feed = (sig, t0) => { for (let i = 0; i < sig.length; i += 2048) { const part = sig.subarray(i, Math.min(sig.length, i + 2048)); d.push(part, t0 + ((i + part.length) / RATE) * 1000); } };
+  feed(noise(3, -60, 1), 0);
+  d.setPaused(true);
+  feed(mix(whine(2, -20), noise(2, -60, 2)), 3000);
+  d.setPaused(false);
+  feed(noise(3, -60, 3), 5000);
+  assert.equal(events.length, 0);
+  feed(cat(mix(whine(1, -20), noise(1, -60, 4)), noise(3, -60, 5)), 8000);
+  d.flush();
+  assert.equal(events.length, 1);
+  near(events[0].t, 8000, 150, 'звук после паузы');
+});
+
 test('WAV: правильный заголовок и длина', () => {
   const wav = encodeWav(new Float32Array(16000).fill(0.5));
   const v = new DataView(wav.buffer);

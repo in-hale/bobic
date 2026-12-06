@@ -56,7 +56,17 @@ export class SoundEvents {
     }
   }
 
+  // Пока с телефона говорят через динамики ноутбука, не слушаем: свой голос в дневник не пишем
+  setPaused(on) {
+    if (on && !this.paused) {
+      if (this.cur) this.finish();
+      this.ring = [];
+    }
+    this.paused = on;
+  }
+
   frame(f, t) {
+    if (this.paused) { this.level = 0; return; }
     const db = dbfs(f);
     if (this.floor === null) this.floor = db;
     const over = db - this.floor;
