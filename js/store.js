@@ -12,7 +12,7 @@ const DEFAULTS = () => ({
   schedule: null,  // { wake: 'HH:MM', bed: 'HH:MM' } — null → значения по умолчанию
   vetq: null,      // вопросы к ветеринару: [{ id, text, answer, done, n }] — null → список по умолчанию
   care: {},        // регулярный уход: id → { history: ['YYYY-MM-DD'], every, product }
-  profile: {},     // мелкие поля: { food } — пусто → корм по умолчанию из dog.js
+  profile: {},     // мелкие поля: food, adultKg, feedAdj/feedAdjPrev/feedCheck/feedBody (поправка нормы корма)
   daily: {},       // ежедневные занятия: 'YYYY-MM-DD' → { id занятия: сколько подходов }
   steps: {},       // шаги навыков: id навыка → номер текущего шага
   appts: {},       // записи к врачу: id события → { date, time, clinic }

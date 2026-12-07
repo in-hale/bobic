@@ -29,9 +29,10 @@ export function rhythm(weeks) {
  * @param {string} o.bed     'HH:MM' (может быть после полуночи)
  * @param {boolean} o.outside  туалет уже на улице (ветеринар разрешил прогулки)
  * @param {boolean} o.fireworks  ещё идёт подготовка к фейерверкам
+ * @param {{dry:number, wetMeal:number}} [o.food]  порции на сегодня из «Кормления»
  * @returns {{ items: {t:number,type:string,title:string,text?:string}[], wake:number, bed:number, rhythm:object }}
  */
-export function buildSchedule({ weeks, wake, bed, outside = false, fireworks = false }) {
+export function buildSchedule({ weeks, wake, bed, outside = false, fireworks = false, food = null }) {
   const r = rhythm(weeks);
   const W = toMin(wake);
   let B = toMin(bed);
@@ -70,12 +71,12 @@ export function buildSchedule({ weeks, wake, bed, outside = false, fireworks = f
 
     let c = s + 5;
     if (i === 0) {
-      add(c, 'food', 'Завтрак: влажный корм в манеже', '1,5 ст. ложки. Сухой корм — в свободном доступе.' + firework);
+      add(c, 'food', 'Завтрак: влажный корм в манеже', (food ? `${food.wetMeal} г влажного. Сухой — досыпать в миску до ${food.dry} г на весь день.` : 'Сухой корм — на весь день в миске.') + firework);
       c += 15;
       add(c, 'potty', `${pottyShort[0].toUpperCase() + pottyShort.slice(1)} после еды`);
       c += 5;
     } else if (i === meal2) {
-      add(c, 'food', 'Ужин: влажный корм в манеже', 'Второй и последний раз за день (совет заводчицы).' + firework);
+      add(c, 'food', 'Ужин: влажный корм в манеже', (food ? `${food.wetMeal} г, второй и последний раз за день.` : 'Второй и последний раз за день.') + firework);
       c += 15;
       add(c, 'potty', `${pottyShort[0].toUpperCase() + pottyShort.slice(1)} после еды`);
       c += 5;

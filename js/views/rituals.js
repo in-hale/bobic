@@ -5,6 +5,7 @@ import * as D from '../dates.js';
 import { RITUALS } from '../data/rituals.js';
 import { toMin } from '../data/schedule.js';
 import { scheduleSettings } from './schedule.js';
+import { todayRation } from './food.js';
 
 const byId = (id) => RITUALS.find((r) => r.id === id);
 const inWindow = (now, from, to) => { const f = (from + 1440) % 1440, t = (to + 1440) % 1440; return f <= t ? now >= f && now < t : now >= f || now < t; };
@@ -31,6 +32,13 @@ function toggle(date, r, i) {
   });
 }
 
+// Подставить граммы на сегодня
+function fill(text) {
+  if (!text.includes('{')) return text;
+  const f = todayRation();
+  return text.replace(/\{(dry|wet|treats)\}/g, (_, k) => (k === 'wet' ? f.wetMeal : f[k]));
+}
+
 function ritualBody(r, date) {
   if (r.points) return h('ul.dots.small', null, r.points.map((pt) => h('li', null, rich(pt))));
   const list = h('div.ritual-steps');
@@ -38,7 +46,7 @@ function ritualBody(r, date) {
     const on = isOn(date, r, i);
     return h('button.ritual-step' + (on ? '.done' : ''), { type: 'button', onclick: () => toggle(date, r, i), 'aria-pressed': on ? 'true' : 'false' },
       h('span.box', null, icon('check')),
-      h('span.ritual-text', null, rich(st)),
+      h('span.ritual-text', null, rich(fill(st))),
     );
   })));
 }

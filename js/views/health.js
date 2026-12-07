@@ -2,7 +2,8 @@ import { h, p, rich, icon, pageHead, section, bind, toast, menu } from '../ui.js
 import * as store from '../store.js';
 import * as D from '../dates.js';
 import { HISTORY, EVENTS, EVENT_TYPES } from '../data/health.js';
-import { DOG, FEEDING, GROOMING } from '../data/dog.js';
+import { GROOMING } from '../data/dog.js';
+import { todayRation, weightRef, adultKg } from './food.js';
 import { openVetCount } from './vet.js';
 import { careSection, careStatus } from './care.js';
 import { CARE } from '../data/care.js';
@@ -164,6 +165,11 @@ function weightBlock() {
         delta ? h('span.badge' + (last.kg >= prev.kg ? '.ok' : '.warn'), null, delta) : null,
       ),
       weightChart(ws),
+      (() => {
+        const ref = weightRef(last);
+        const txt = { ok: 'это по ориентиру', heavy: 'тяжелее ориентира — проверьте рёбра', light: 'легче ориентира — проверьте рёбра' }[ref.verdict];
+        return h('p.small.muted', { style: { margin: '4px 0 8px' } }, `Для взрослого ${adultKg().toLocaleString('ru-RU')} кг ориентир сейчас ≈${ref.exp.toLocaleString('ru-RU')} кг: ${txt}. `, h('a', { href: '#/health/food' }, 'Кормление ›'));
+      })(),
       h('details', null,
         h('summary.small.muted', { style: { cursor: 'pointer', margin: '6px 0' } }, `Все записи (${ws.length})`),
         h('div.history', null, [...ws].reverse().map((w) => h('div.h-item', null,
@@ -253,7 +259,7 @@ export function healthView() {
       { href: '#/health/care', title: 'Регулярный уход', desc: due.length ? `Пора: ${due.map((c) => c.title.toLowerCase()).join(', ')}` : 'Клещи, глисты, когти, уши, зубы, купание', ico: 'scissors', tint: 'apricot', right: due.length ? h('span.badge.danger', null, due.length) : null },
       { href: '#/health/weight', title: 'Вес', desc: lastW ? `${lastW.kg.toLocaleString('ru-RU')} кг · ${D.fmt(lastW.date)}` : 'Ещё не взвешивали', ico: 'scale', tint: 'sky' },
       { href: '#/vet', title: 'Вопросы к ветеринару', desc: `Открытых: ${openVetCount()}`, ico: 'flag', tint: 'rose' },
-      { href: '#/health/food', title: 'Кормление', desc: s.profile?.food || DOG.food, ico: 'food', tint: 'butter' },
+      { href: '#/health/food', title: 'Кормление', desc: (() => { const r = todayRation(); return `Сегодня: ${r.dry} г сухого, 2 × ${r.wetMeal} г влажного`; })(), ico: 'food', tint: 'butter' },
       { href: '#/health/grooming', title: 'Шерсть, глаза, уши, когти', desc: 'Как и как часто ухаживать', ico: 'star', tint: 'sage' },
     ]), menu([
       { href: '#/emergency', title: 'Срочно к врачу', desc: 'Опасные признаки и первая помощь', ico: 'sos', tint: 'rose' },
@@ -322,19 +328,6 @@ export function weightView() {
   const root = h('div');
   root.append(pageHead('Вес', { back: '#/health', sub: 'Взвешивайте раз в неделю, в один и тот же день' }));
   root.append(weightBlock());
-  return root;
-}
-
-export function foodView() {
-  const root = h('div');
-  root.append(pageHead('Кормление', { back: '#/health' }));
-  const food = h('input', { type: 'text', placeholder: 'Название с пакета', maxlength: 100 });
-  food.value = store.get().profile?.food || DOG.food;
-  food.addEventListener('input', () => store.update((s) => { s.profile = { ...(s.profile || {}), food: food.value }; }, { silent: true }));
-  root.append(h('div.card', null, h('label.field', { style: { margin: 0 } }, h('span', null, 'Корм сейчас'), food)));
-  root.append(h('div.card', null, h('ul.dots', null, FEEDING.points.map((t) => h('li', null, rich(t))))));
-  root.append(h('div.card.warn', null, h('h3', null, 'Важно для маленьких щенков'), p(FEEDING.warning, 'small')));
-  FEEDING.notes.forEach((n) => root.append(h('p.note', null, rich(n))));
   return root;
 }
 

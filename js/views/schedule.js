@@ -4,6 +4,7 @@ import * as D from '../dates.js';
 import { DOG } from '../data/dog.js';
 import { DEFAULT_SCHEDULE, buildSchedule, currentIndex, fmtTime } from '../data/schedule.js';
 import { ritualMenu } from './rituals.js';
+import { rationOn } from './food.js';
 
 const TYPE = {
   potty: { icon: 'leaf', tint: 'sage' },
@@ -28,6 +29,7 @@ export function todaySchedule(t = D.today()) {
     weeks, wake, bed,
     outside: store.isDone('ev-walks'),
     fireworks: t.slice(5) >= '12-01' && t.slice(5) <= '12-31' && weeks < 16,
+    food: rationOn(t),
   });
 }
 
